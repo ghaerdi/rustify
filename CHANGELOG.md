@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.4.0-beta.1
+
+### New Features
+
+- **`Result.err(sub)`** — handle one variant of a discriminated error union per
+  case, without nesting `match` chains:
+
+  ```typescript
+  type AppError = { kind: "not_found"; id: string } | {
+    kind: "io";
+    code: number;
+  };
+
+  match(r)
+    .with(Result.ok, (v) => `ok: ${v}`)
+    .with(Result.err({ kind: "not_found" }), (e) => `missing ${e.id}`)
+    .with(Result.err({ kind: "io" }), (e) => `io ${e.code}`)
+    .exhaustive();
+  ```
+
+  Each case removes the variants it covers from the exhaustiveness accounting,
+  so `.exhaustive()` names the variant you forgot. Used bare — `Result.err` — it
+  matches every `Err`, exactly as before.
+- **`Result.ok(sub)`** — the symmetric form for a discriminated success union:
+  `.with(Result.ok({ status: "ready" }), …)` matches only the `Ok` results whose
+  unwrapped value matches, and removes that variant from the accounting. `ok`
+  and `err` are built by one shared factory, so they cannot drift apart.
+
+  Both markers require the sub-pattern: `Result.err()` is a compile error
+  (`TS2554`), and the bare pattern is expressed by passing `Result.err` itself.
+  That keeps a misspelled sub-pattern (`{ kynd: "io" }`) from silently degrading
+  into "matches everything".
+
+  Additive and semver-MINOR: existing `.with(Result.ok, …)` /
+  `.with(Result.err, …)` call sites compile and narrow exactly as they did
+  before — nothing to migrate.
+
 ## 2.3.0
 
 _(Folds the four pre-release entries `2.3.0-beta.1` … `2.3.0-beta.4`.)_

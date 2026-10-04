@@ -106,6 +106,75 @@ export interface ExtractPattern<
  *
  * `M` is the phantom "matched" type (see {@link ExtractPattern}).
  */
+/**
+ * An extract pattern that ALSO tests the *extracted* value against a
+ * sub-pattern — e.g. `Result.err({ kind: "not_found" })` matches only the `Err`
+ * results whose unwrapped error is a `not_found`.
+ *
+ * Callable: calling it with a sub-pattern returns a `RefinePattern` bound to
+ * that sub-pattern. Used bare it behaves exactly like the
+ * {@link ExtractPattern} it structurally is, so existing
+ * `.with(Result.err, ...)` call sites keep working untouched.
+ *
+ * `S` is the sub-pattern and drives both handler narrowing ({@link Narrow})
+ * and what the pattern removes ({@link Remove}). `M` is the phantom "matched"
+ * type from {@link ExtractPattern}, carried through untouched: it says which
+ * members of the input union this pattern is allowed to remove.
+ *
+ * @template K The method key whose return type is the extracted value.
+ * @template S The sub-pattern narrowing the extracted value.
+ * @template M The values the whole pattern can match.
+ */
+export interface RefinePattern<
+  K extends PropertyKey = never,
+  S = unknown,
+  M = unknown,
+> {
+  // `const P` keeps object-literal discriminants literal (`{ kind: "io" }`, not
+  // `{ kind: string }`). `sub` is REQUIRED (decided by the user): the bare
+  // pattern is expressed by passing `Result.err` itself, not by calling it with
+  // no argument — so a typo'd sub-pattern stays a compile error instead of
+  // silently degrading to "match every Err". Verified: `Result.err()` gives
+  // TS2554. An optional signature was tried and rejected; see spec 5.2.
+  <const P>(sub: P): RefinePattern<K, P, M>;
+  readonly [PATTERN]: "extract";
+  readonly extract: (value: unknown) => MatchResult;
+}
+
+/** @internal The remainder of `TInput` after a {@link RefinePattern} covered
+ * part of the union sitting behind its extract key `K`.
+ *
+ * Only members matching the phantom `M` are refined — for `Result.err` that is
+ * the `Err` member alone (`{ isErr(): true }`), because `OkImpl` also exposes
+ * `unwrapErr(): E`. The extracted union is then narrowed with `Exclude` and
+ * the member rebuilt around what is left; if nothing is left, the member is
+ * gone entirely. */
+type RemoveExtract<TInput, K extends PropertyKey, S, M> = TInput extends unknown
+  ? (TInput extends M
+    ? (TInput extends { [X in K & PropertyKey]: () => infer E }
+      ? [Exclude<E, PatternToValue<S>>] extends [never] ? never
+      :
+        & Omit<TInput, K & PropertyKey>
+        & { [X in K & PropertyKey]: () => Exclude<E, PatternToValue<S>> }
+      : TInput)
+    : TInput)
+  : TInput;
+
+/**
+ * An `Err` member narrowed by a {@link RefinePattern} still reports
+ * `isOk(): false`, so the `isOk()` branch inside `DescribeMissing` would
+ * swallow it and the diagnostic would say `{ isOk: false }` instead of naming
+ * the missing variant. This branch is therefore tested FIRST, and only for real
+ * `Err` members.
+ */
+type DescribeErrMember<T> = T extends {
+  isErr(): true;
+  unwrapErr(): infer E;
+} ? DescribeMissing<E>
+  : T extends { isOk(): infer B extends boolean } ? `{ isOk: ${B} }`
+  : T extends object ? "an object"
+  : "a value";
+
 export interface AbsentPattern<M = unknown> {
   readonly [PATTERN]: "absent";
   readonly test: (value: unknown) => boolean;
@@ -238,8 +307,9 @@ type MapArray<P extends readonly unknown[]> = P extends readonly [
  * @template TInput The input type of the matcher.
  * @template P The pattern type.
  */
-export type Narrow<TInput, P> = P extends ExtractPattern<infer K>
-  ? ExtractMethod<TInput, K>
+export type Narrow<TInput, P> = P extends RefinePattern<infer K, infer S, any>
+  ? ExtractMethod<TInput, K> & PatternToValue<S>
+  : P extends ExtractPattern<infer K> ? ExtractMethod<TInput, K>
   : P extends AbsentPattern ? TInput
   : TInput & PatternToValue<P>;
 
@@ -263,7 +333,9 @@ type ExtractMethod<TInput, K extends PropertyKey> = K extends keyof TInput
  * @internal
  */
 export type Remove<TInput, P> = TInput extends unknown
-  ? [TInput] extends [PatternToValue<P>] ? never
+  ? P extends RefinePattern<infer K, infer S, infer M>
+    ? RemoveExtract<TInput, K, S, M>
+  : [TInput] extends [PatternToValue<P>] ? never
   : TInput
   : never;
 
@@ -276,9 +348,10 @@ export type Remove<TInput, P> = TInput extends unknown
  * @template T The remaining (unhandled) input type.
  * @internal
  */
-export type DescribeMissing<T> = T extends string
-  ? string extends T ? "a string"
-  : `${T & string}`
+export type DescribeMissing<T> = T extends
+  { isErr(): true; unwrapErr(): unknown } ? DescribeErrMember<T>
+  : T extends string ? string extends T ? "a string"
+    : `${T & string}`
   : T extends number ? number extends T ? "a number"
     : `${T & number}`
   : T extends boolean ? "a boolean"

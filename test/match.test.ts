@@ -453,6 +453,108 @@ describe("match", () => {
     });
   });
 
+  describe("Sub-patterns: Result.ok(sub) / Result.err(sub)", () => {
+    type AppError =
+      | { kind: "not_found"; id: string }
+      | { kind: "io"; code: number };
+
+    test("err(sub) narrows the error to the sub-pattern", () => {
+      const res: Result<number, AppError> = Err({
+        kind: "not_found",
+        id: "z",
+      }) as Result<number, AppError>;
+      const label = match(res)
+        .with(Result.err({ kind: "not_found" }), (e) => `missing ${e.id}`)
+        .with(Result.err({ kind: "io" }), (e) => `io ${e.code}`)
+        .with(Result.ok, (v) => `ok: ${v}`)
+        .exhaustive();
+      expect(label).toBe("missing z");
+    });
+
+    test("ok(sub) narrows the value to the sub-pattern", () => {
+      type Payload = { status: "ready"; data: string } | { status: "pending" };
+      const res: Result<Payload, AppError> = Ok({
+        status: "ready",
+        data: "Ada",
+      });
+      const label = match(res)
+        .with(Result.ok({ status: "ready" }), (p) => `ready: ${p.data}`)
+        .with(Result.ok({ status: "pending" }), () => "pending")
+        .with(Result.err, (e) => `${e.kind}`)
+        .exhaustive();
+      expect(label).toBe("ready: Ada");
+    });
+
+    test("bare Result.ok/Result.err still work alongside called ones", () => {
+      const res: Result<number, AppError> = Err({ kind: "io", code: 13 });
+      // The bare err case eats every Err left, so this is exhaustive.
+      const label = match(res)
+        .with(Result.ok, (v) => `ok: ${v}`)
+        .with(Result.err({ kind: "not_found" }), (e) => `missing ${e.id}`)
+        .with(Result.err, (e) => `io ${e.kind}`)
+        .exhaustive();
+      expect(label).toBe("io io");
+    });
+
+    test("four real outputs: two ok(sub) + two err(sub) cases", () => {
+      type Payload =
+        | { status: "ready"; data: string }
+        | { status: "pending"; since: number };
+
+      const describe = (r: Result<Payload, AppError>): string =>
+        match(r)
+          .with(Result.ok({ status: "ready" }), (p) => `ready:${p.data}`)
+          .with(Result.ok({ status: "pending" }), (p) => `pending:${p.since}`)
+          .with(Result.err({ kind: "not_found" }), (e) => `missing:${e.id}`)
+          .with(Result.err({ kind: "io" }), (e) => `io:${e.code}`)
+          .exhaustive();
+
+      expect(describe(Ok({ status: "ready", data: "Ada" }))).toBe("ready:Ada");
+      expect(describe(Ok({ status: "pending", since: 5 }))).toBe("pending:5");
+      expect(describe(Err({ kind: "not_found", id: "z" }))).toBe("missing:z");
+      expect(describe(Err({ kind: "io", code: 13 }))).toBe("io:13");
+    });
+
+    test("a sub-pattern that does not match falls through to the next case", () => {
+      const describe = (r: Result<number, AppError>): string =>
+        match(r)
+          .with(Result.err({ kind: "io" }), (e) => `io:${e.code}`)
+          .with(Result.err, (e) => `other:${e.kind}`)
+          .with(Result.ok, (v) => `ok:${v}`)
+          .exhaustive();
+
+      expect(describe(Err({ kind: "io", code: 13 }))).toBe("io:13");
+      expect(describe(Err({ kind: "not_found", id: "z" }))).toBe(
+        "other:not_found",
+      );
+      expect(describe(Ok(7))).toBe("ok:7");
+    });
+
+    test("matches() helper honours Result.ok(sub)/Result.err(sub)", () => {
+      expect(matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "io" })))
+        .toBe(true);
+      expect(
+        matches(
+          Err({ kind: "not_found", id: "z" }),
+          Result.err({ kind: "io" }),
+        ),
+      ).toBe(false);
+      expect(matches(Ok({ status: "ready" }), Result.ok({ status: "ready" })))
+        .toBe(true);
+      expect(matches(Ok({ status: "pending" }), Result.ok({ status: "ready" })))
+        .toBe(false);
+    });
+
+    test("a non-discriminated error type still matches with bare Result.err", () => {
+      const res: Result<number, string> = Err("boom") as Result<number, string>;
+      const label = match(res)
+        .with(Result.ok, (v) => `ok:${v}`)
+        .with(Result.err, (e) => `err:${e}`)
+        .exhaustive();
+      expect(label).toBe("err:boom");
+    });
+  });
+
   describe("matches() helper", () => {
     test("returns whether a value matches a pattern", () => {
       expect(matches({ type: "circle", radius: 5 }, { type: "circle" })).toBe(

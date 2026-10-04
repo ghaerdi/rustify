@@ -122,10 +122,16 @@ export const P = {
 
 // ─── Runtime matching ──────────────────────────────────────────────────────
 
-/** Returns `true` if `pattern` is a marker object created by the `P` namespace. */
+/**
+ * Returns `true` if `pattern` is a marker created by the `P` namespace or by a
+ * callable marker pattern (e.g. `Result.ok` / `Result.err`, which are function
+ * objects carrying `[PATTERN]`).
+ */
 function isMarker(pattern: unknown): pattern is Marker {
   return (
-    typeof pattern === "object" && pattern !== null && PATTERN in pattern
+    (typeof pattern === "object" || typeof pattern === "function") &&
+    pattern !== null &&
+    PATTERN in pattern
   );
 }
 
