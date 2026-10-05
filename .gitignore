@@ -193,3 +193,7 @@ npm/
 
 # wiki
 wiki
+
+# kanban task worktrees (local scaffolding — each holds a full src/ copy that
+# deno test and deno publish --dry-run otherwise walk into)
+.worktrees/
