@@ -2,7 +2,8 @@ import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
 import { SomeStrategy } from "./some.ts";
 import { NoneStrategy } from "./none.ts";
 import { PATTERN } from "../match/types.ts";
-import type { AbsentPattern, ExtractPattern } from "../match/types.ts";
+import type { AbsentPattern, RefinePattern } from "../match/types.ts";
+import { extractPattern } from "../match/patterns.ts";
 import { toString } from "../utils.ts";
 import { Err, Ok } from "../result/index.ts";
 
@@ -1003,6 +1004,16 @@ export namespace Option {
    * value** to the handler — no `P.when` annotation needed, the handler
    * parameter type is inferred from the matched input.
    *
+   * **Call it with a sub-pattern** to handle one variant of a discriminated
+   * value union per case: `Option.some({ status: "ready" })` matches only the
+   * `Some` options whose unwrapped value matches that sub-pattern, and the
+   * handler receives the value narrowed by it. Each case removes the variants
+   * it covers from the exhaustiveness accounting, so `.exhaustive()` stays a
+   * compile error until every variant of `T` has one.
+   *
+   * Used bare — `Option.some` — it matches every `Some`, exactly as before.
+   *
+   * @example
    * ```typescript
    * import { match } from "@ghaerdi/rustify/match";
    * import { Option } from "@ghaerdi/rustify";
@@ -1012,17 +1023,25 @@ export namespace Option {
    *   .with(Option.some, (n) => `Some(${n.toFixed(2)})`) // n: number
    *   .with(Option.none, () => "None")
    *   .exhaustive();
+   *
+   * type Payload = { status: "ready"; data: string } | {
+   *   status: "pending";
+   *   since: number;
+   * };
+   *
+   * const status = (o: Option<Payload>) =>
+   *   match(o)
+   *     .with(Option.some({ status: "ready" }), (p) => `ready: ${p.data}`)
+   *     .with(Option.some({ status: "pending" }), (p) => `pending: ${p.since}`)
+   *     .with(Option.none, () => "none")
+   *     .exhaustive();
    * ```
    */
-  export const some: ExtractPattern<"unwrap", { __tag: "some" }> = {
-    [PATTERN]: "extract",
-    extract: (value) => {
-      if (OptionImpl.isOption(value) && value.isSome()) {
-        return { ok: true, value: value.unwrap() };
-      }
-      return { ok: false };
-    },
-  };
+  export const some: RefinePattern<
+    "unwrap",
+    unknown,
+    { __tag: "some" }
+  > = extractPattern("unwrap", isSomeVariant);
 
   /**
    * A pattern for `match()` that matches `None` (see {@link Option.some}).
@@ -1034,4 +1053,14 @@ export namespace Option {
     [PATTERN]: "absent",
     test: (value) => OptionImpl.isOption(value) && value.isNone(),
   };
+}
+
+/**
+ * `OptionImpl.isOption(value) && value.isSome()` as a plain predicate, for
+ * {@link extractPattern}. Declared as a `function`, not a `const` arrow: the
+ * `Option.some` namespace member is built while this module is evaluated, so a
+ * `const` would not exist yet (`ReferenceError`).
+ */
+function isSomeVariant(value: unknown): boolean {
+  return OptionImpl.isOption(value) && value.isSome();
 }

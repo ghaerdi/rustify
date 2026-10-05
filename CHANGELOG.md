@@ -36,6 +36,60 @@
   Additive and semver-MINOR: existing `.with(Result.ok, …)` /
   `.with(Result.err, …)` call sites compile and narrow exactly as they did
   before — nothing to migrate.
+- **`Option.some(sub)`** — the sub-pattern form is no longer `Result`-only.
+  `.with(Option.some({ status: "ready" }), …)` matches only the `Some` options
+  whose unwrapped value matches, narrows the handler to that variant, and
+  removes it from the exhaustiveness accounting:
+
+  ```typescript
+  const optLabel = (o: Option<Payload>) =>
+    match(o)
+      .with(Option.some({ status: "ready" }), (p) => `ready: ${p.data}`)
+      .with(Option.some({ status: "pending" }), () => "pending")
+      .with(Option.none, () => "none")
+      .exhaustive();
+  ```
+
+  Used bare — `Option.some` — it matches every `Some`, exactly as before.
+  `Option.none(sub)` does not exist: `None` carries no inner value to match.
+  `Option.some`, `Result.ok` and `Result.err` are now built by one shared
+  factory (`extractPattern`, internal to the match module), so the three cannot
+  drift apart.
+
+### Changed
+
+- **The `exhaustive()` diagnostic now names the missing variant on the `Ok` and
+  `Some` sides too.** Previously an unhandled `Ok` variant reported the
+  container (`unhandled case { isOk: true }`) while an unhandled `Err` variant
+  reported the variant (`unhandled case { kind: not_found }`). It now reports
+  the discriminant in both directions:
+
+  | Input                                         | Before            | After               |
+  | --------------------------------------------- | ----------------- | ------------------- |
+  | `T` discriminated on `kind`, one variant left | `{ isOk: true }`  | `{ kind: pending }` |
+  | `T` discriminated on `type`, one variant left | `{ isOk: true }`  | `{ type: square }`  |
+  | both `T` and `E` incomplete                   | `{ isOk: true }`  | `{ kind: pending }` |
+  | `Option.some(sub)`, one variant left          | `{ __tag: some }` | `{ kind: pending }` |
+
+  Payloads whose discriminant key is not one of `type` / `kind` / `__tag` (say
+  `status`, or `code`, or a primitive) keep the container name —
+  `{ isOk: true }` / `{ __tag: some }` — because there is no discriminant to
+  name. `T = any` and `T = unknown` are likewise unchanged.
+
+  This is diagnostic text, not API: the same code still fails to compile at the
+  same call site, just with a more precise message. If you snapshot the exact
+  `TS2349` string, expect the 4 changed rows above.
+
+### Fixes
+
+- Sub-pattern matching is documented as what it is: **structural over the listed
+  subset**. `Result.err({ code: 13 })` matches an error carrying `code: 13` with
+  or without a discriminant, and a misspelled discriminant (`{ kynd: "io" }`)
+  never matches at runtime. Unlike a plain shape pattern, a sub-pattern does not
+  raise a targeted excess-property error for the typo, because its parameter is
+  an unconstrained `<const P>(sub: P)` rather than `Pattern<T>` — binding it to
+  `Pattern<T>` would reject the subset form entirely. `.exhaustive()` remains
+  the safety net.
 
 ## 2.3.0
 

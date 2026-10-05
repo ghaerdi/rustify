@@ -16,6 +16,7 @@ import {
   type OptionalPattern,
   PATTERN,
   type Pattern,
+  type RefinePattern,
   type StringPattern,
   type SymbolPattern,
   type UnionPattern,
@@ -121,6 +122,52 @@ export const P = {
 };
 
 // ─── Runtime matching ──────────────────────────────────────────────────────
+
+/**
+ * Builds a callable extract-marker for a monad variant: `extractPattern(key,
+ * test)` is the bare pattern, and calling it with a sub-pattern returns one
+ * bound to that sub-pattern.
+ *
+ * Callable while carrying own properties is fine — the pattern is a function
+ * object with `[PATTERN]` and `extract` attached. Every extract marker that
+ * accepts a sub-pattern (`Result.ok`, `Result.err`, `Option.some`) is built
+ * here, so they stay symmetric by construction.
+ *
+ * With no sub-pattern the type parameter is `unknown`, so `Narrow` yields the
+ * plain unwrapped value and `Remove` removes every matching member — exactly
+ * the bare behaviour.
+ *
+ * @template K The method that extracts the value to hand to the handler.
+ * @template M The values the whole pattern can match.
+ * @param key The method that extracts the value to hand to the handler.
+ * @param test Whether the input is the variant this pattern matches.
+ * @param sub Optional sub-pattern the extracted value must also match.
+ * @internal
+ */
+export function extractPattern<K extends PropertyKey, M>(
+  key: K,
+  test: (value: unknown) => boolean,
+  sub?: unknown,
+): RefinePattern<K, unknown, M> {
+  const pattern =
+    ((next: unknown) => extractPattern(key, test, next)) as unknown as
+      & RefinePattern<K, unknown, M>
+      & {
+        [PATTERN]: "extract";
+        extract: (value: unknown) => { ok: boolean; value?: unknown };
+      };
+  return Object.assign(pattern, {
+    [PATTERN]: "extract" as const,
+    extract: (value: unknown) => {
+      if (!test(value)) return { ok: false };
+      const extracted = (value as Record<K, () => unknown>)[key]();
+      if (sub === undefined) return { ok: true, value: extracted };
+      // Delegate to the match engine so a sub-pattern behaves identically
+      // here and as a standalone `.with(...)` pattern.
+      return matchesPattern(sub, extracted);
+    },
+  });
+}
 
 /**
  * Returns `true` if `pattern` is a marker created by the `P` namespace or by a

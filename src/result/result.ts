@@ -49,8 +49,7 @@
 
 import { OkImpl } from "./ok.ts";
 import { ErrImpl } from "./err.ts";
-import { PATTERN } from "../match/types.ts";
-import { matchesPattern } from "../match/patterns.ts";
+import { extractPattern } from "../match/patterns.ts";
 import type { RefinePattern } from "../match/types.ts";
 /**
  * Represents the successful case (`Ok`) of a {@link Result}.
@@ -419,58 +418,17 @@ export const Result: ResultTypeStatics = {
   isErr: <T, E>(value: unknown): value is Err<T, E> =>
     Result.isResult(value) && value.isErr(),
 
-  ok: resultPattern("unwrap", isOkVariant),
+  ok: extractPattern("unwrap", isOkVariant),
 
-  err: resultPattern("unwrapErr", isErrVariant),
+  err: extractPattern("unwrapErr", isErrVariant),
 };
 
-/** `Result.isOk` as a plain predicate, for {@link resultPattern}. */
+/** `Result.isOk` as a plain predicate, for {@link extractPattern}. */
 function isOkVariant(value: unknown): boolean {
   return Result.isResult(value) && value.isOk();
 }
 
-/** `Result.isErr` as a plain predicate, for {@link resultPattern}. */
+/** `Result.isErr` as a plain predicate, for {@link extractPattern}. */
 function isErrVariant(value: unknown): boolean {
   return Result.isResult(value) && value.isErr();
-}
-
-/**
- * Builds a callable extract-marker for `Result`: `resultPattern(key, test)` is
- * the bare pattern, and calling it with a sub-pattern returns one bound to that
- * sub-pattern.
- *
- * Callable while carrying own properties is fine — the pattern is a function
- * object with `[PATTERN]` and `extract` attached. Both `Result.ok` and
- * `Result.err` are built here so the two stay symmetric by construction.
- *
- * With no sub-pattern the type parameter is `unknown`, so `Narrow` yields the
- * plain unwrapped value and `Remove` removes every matching member — exactly
- * the pre-existing bare behaviour.
- *
- * @param key The method that extracts the value to hand to the handler.
- * @param test Whether the input is the variant this pattern matches.
- */
-function resultPattern<K extends "unwrap" | "unwrapErr">(
-  key: K,
-  test: (value: unknown) => boolean,
-  sub?: unknown,
-): RefinePattern<K, unknown, { isOk(): true } | { isErr(): true }> {
-  const pattern =
-    ((next: unknown) => resultPattern(key, test, next)) as unknown as
-      & RefinePattern<K, unknown, { isOk(): true } | { isErr(): true }>
-      & {
-        [PATTERN]: "extract";
-        extract: (value: unknown) => { ok: boolean; value?: unknown };
-      };
-  return Object.assign(pattern, {
-    [PATTERN]: "extract" as const,
-    extract: (value: unknown) => {
-      if (!test(value)) return { ok: false };
-      const extracted = (value as Record<K, () => unknown>)[key]();
-      if (sub === undefined) return { ok: true, value: extracted };
-      // Delegate to the match engine so a sub-pattern behaves identically
-      // here and as a standalone `.with(...)` pattern.
-      return matchesPattern(sub, extracted);
-    },
-  });
 }

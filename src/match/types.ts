@@ -175,6 +175,57 @@ type DescribeErrMember<T> = T extends {
   : T extends object ? "an object"
   : "a value";
 
+/**
+ * Names the discriminant of a contained value union — `{ kind: io }`,
+ * `{ type: rect }`, `{ __tag: some }` — for the two `Describe*Member` branches
+ * below. Returns `never` when there is nothing to name, which is the signal
+ * for the caller to fall back to the container's own name.
+ *
+ * Deliberately NOT recursive: `DescribeMissing` distributes over a union, so
+ * recursing into it with `U = any` instantiates every branch and leaves
+ * `infer D` unconstrained, which resolves the template literals to nothing and
+ * breaks the message's own type-check.
+ *
+ * The `0 extends (1 & U)` guard is load-bearing: it short-circuits `any`
+ * (where `U extends { kind: infer D }` would otherwise match every branch) and
+ * sends those inputs to the container-name fallback.
+ */
+type DescribeOkDiscriminant<U> = 0 extends (1 & U) ? never
+  : U extends { type: infer D extends PropertyKey } ? `{ type: ${D & string} }`
+  : U extends { kind: infer D extends PropertyKey } ? `{ kind: ${D & string} }`
+  : U extends { __tag: infer D extends PropertyKey }
+    ? `{ __tag: ${D & string} }`
+  : never;
+
+/**
+ * The `Ok` counterpart of {@link DescribeErrMember}, tested first because a
+ * rebuilt `Ok` member keeps `isOk(): true`.
+ *
+ * Like `DescribeErrMember` it recurses — but through {@link DescribeOkDiscriminant}
+ * rather than through the distributive `DescribeMissing`, for the reason given
+ * there.
+ */
+type DescribeOkMember<T> = T extends { isOk(): true; unwrap(): infer U }
+  ? [DescribeOkDiscriminant<U>] extends [never] ? `{ isOk: true }`
+  : DescribeOkDiscriminant<U>
+  : T extends { isOk(): infer B extends boolean } ? `{ isOk: ${B} }`
+  : T extends object ? "an object"
+  : "a value";
+
+/**
+ * The `Option` counterpart: `RemoveExtract` rebuilds a `Some` member around its
+ * narrowed `unwrap()`, so without this branch the diagnostic named the
+ * container (`{ __tag: some }`) instead of the variant left unhandled — the
+ * same asymmetry {@link DescribeOkMember} fixes on the `Result` side.
+ */
+type DescribeSomeMember<T> = T extends { __tag: "some"; unwrap(): infer U }
+  ? [DescribeOkDiscriminant<U>] extends [never] ? `{ __tag: some }`
+  : DescribeOkDiscriminant<U>
+  : T extends { __tag: infer D extends PropertyKey }
+    ? `{ __tag: ${D & string} }`
+  : T extends object ? "an object"
+  : "a value";
+
 export interface AbsentPattern<M = unknown> {
   readonly [PATTERN]: "absent";
   readonly test: (value: unknown) => boolean;
@@ -350,6 +401,8 @@ export type Remove<TInput, P> = TInput extends unknown
  */
 export type DescribeMissing<T> = T extends
   { isErr(): true; unwrapErr(): unknown } ? DescribeErrMember<T>
+  : T extends { isOk(): true; unwrap(): unknown } ? DescribeOkMember<T>
+  : T extends { __tag: "some"; unwrap(): unknown } ? DescribeSomeMember<T>
   : T extends string ? string extends T ? "a string"
     : `${T & string}`
   : T extends number ? number extends T ? "a number"

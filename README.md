@@ -23,7 +23,9 @@ functional programming patterns for safer code. This allows you to:
 - **Chain operations safely:** Monadic methods like `andThen`, `map`, and
   `orElse` allow elegant functional composition.
 - **Perform exhaustive checks:** The `match` method ensures you handle all cases
-  explicitly.
+  explicitly, including one case per variant of a discriminated union.
+- **Narrow without nesting:** Pass a sub-pattern to `Result.ok`, `Result.err` or
+  `Option.some` to handle one variant per case.
 - **Enforce deep immutability:** Use `Immutable<T>` to recursively make all
   properties `readonly` and convert mutable collections (`Array`, `Map`, `Set`)
   to their readonly counterparts.
@@ -72,6 +74,71 @@ const message = match(divide(10, 2))
 
 console.log(message); // "Result: 5"
 ```
+
+## Discriminated unions: one case per variant
+
+Pass a sub-pattern to `Result.ok`, `Result.err` or `Option.some` to match one
+variant of a discriminated union per case. The handler is narrowed to that
+variant, and each case removes the variants it covers from the exhaustiveness
+accounting — so `.exhaustive()` stays a compile error until every variant has
+one:
+
+```typescript
+import { Err, None, Ok, Option, Result, Some } from "@ghaerdi/rustify";
+import { match } from "@ghaerdi/rustify/match";
+
+type AppError = { kind: "not_found"; id: string } | {
+  kind: "io";
+  code: number;
+};
+
+const errLabel = (r: Result<number, AppError>) =>
+  match(r)
+    .with(Result.ok, (v) => `ok: ${v}`)
+    .with(Result.err({ kind: "not_found" }), (e) => `missing ${e.id}`)
+    .with(Result.err({ kind: "io" }), (e) => `io ${e.code}`)
+    .exhaustive();
+
+errLabel(Ok(1)); // "ok: 1"
+errLabel(Err({ kind: "not_found", id: "u7" })); // "missing u7"
+errLabel(Err({ kind: "io", code: 13 })); // "io 13"
+
+type Payload = { status: "ready"; data: string } | { status: "pending" };
+
+const okLabel = (r: Result<Payload, string>) =>
+  match(r)
+    .with(Result.ok({ status: "ready" }), (p) => `ready: ${p.data}`)
+    .with(Result.ok({ status: "pending" }), () => "pending")
+    .with(Result.err, (e) => `failed: ${e}`)
+    .exhaustive();
+
+okLabel(Ok({ status: "ready", data: "payload" })); // "ready: payload"
+okLabel(Ok({ status: "pending" })); // "pending"
+okLabel(Err("boom")); // "failed: boom"
+
+const optLabel = (o: Option<Payload>) =>
+  match(o)
+    .with(Option.some({ status: "ready" }), (p) => `ready: ${p.data}`)
+    .with(Option.some({ status: "pending" }), () => "pending")
+    .with(Option.none, () => "none")
+    .exhaustive();
+
+optLabel(Some({ status: "ready", data: "payload" })); // "ready: payload"
+optLabel(Some({ status: "pending" })); // "pending"
+optLabel(None<Payload>()); // "none"
+```
+
+Three rules worth knowing:
+
+- **Bare means every case.** `Result.ok` matches any `Ok`, `Result.err` any
+  `Err`, `Option.some` any `Some`. Passing the marker itself is the bare form.
+- **The sub-pattern is required.** `Result.err()` with no argument is a compile
+  error, so a misspelled sub-pattern can never silently degrade into "matches
+  everything".
+- **Matching is structural over the listed subset.** `Result.err({ code: 13 })`
+  matches an error carrying `code: 13` whether or not it has a discriminant — a
+  misspelled discriminant (`{ kynd: "io" }`) simply never matches at runtime,
+  and `.exhaustive()` will not compile until the real variants are covered.
 
 ## Wrapping untrusted functions
 
