@@ -43,7 +43,7 @@ src/
   utils.ts          — shared helpers
 test/
   option.test.ts, result.test.ts, match.test.ts, immutable.test.ts,
-  subpattern.test.ts, readme_subpattern.test.ts
+  subpattern.test.ts, readme_subpattern.test.ts, gaps.test.ts
   types/            — compile-time-only cases, checked by `deno task check`
 
 .agents/skills/     — project skills, versioned in git (see self-improve skill)
