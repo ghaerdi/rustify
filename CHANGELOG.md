@@ -97,6 +97,20 @@
   `Pattern<T>` would reject the subset form entirely. `.exhaustive()` remains
   the safety net.
 
+### Documentation
+
+- Added the **Patterns** wiki page: five patterns for robust TypeScript —
+  discriminated unions, errors as values, exhaustive matching (including the new
+  sub-pattern forms), immutability, and parsing at the boundary. Every example
+  was executed against the library before publishing, and the README links to
+  it.
+- Corrected three JSDoc/README examples that documented output the code does not
+  produce: `Result.from`'s error mapping (reachable with `unwrapErr()`, not
+  `.err()`), `Option.traverse`'s real return type, and an `Immutable<T>` bullet
+  that had been spliced into the middle of another one.
+- `contains()` JSDoc now states the `NaN` exception instead of promising plain
+  `===` semantics.
+
 ### Tests
 
 - Sub-pattern coverage: runtime tests for `Result.ok(sub)` / `Result.err(sub)` /
@@ -108,6 +122,18 @@
   `inspect` and `inspectErr` propagate unchanged; `Result.iter` stays lazy;
   `intoOk` / `intoErr` narrow at the type level. `contains(NaN)` is covered on
   both `Some` and `Ok`, and fails against the pre-fix code.
+- Coverage-gap suite (79 tests): mutating `Option` methods (`take`, `takeIf`,
+  `insert`, `replace`, `getOrInsert*`), special values (`NaN`, `Symbol`,
+  `BigInt`, `-0`), `cloned()` fallbacks, empty `traverse`/`all` inputs and
+  nested `P.*` combinators. Line coverage 97.3% → 98.7%, functions 93.7% →
+  94.8%.
+
+### Infrastructure
+
+- `.worktrees/` — per-task checkouts used by the kanban board — is excluded from
+  the Deno module graph and from git. `deno test` no longer type-checks stale
+  copies of `src/`, and `deno publish --dry-run` stopped listing 153 worktree
+  files in the published set.
 
 ## 2.3.0
 
