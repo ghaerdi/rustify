@@ -193,7 +193,8 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
 
   /** @inheritDoc */
   contains(value: T): boolean {
-    return this.#value === value;
+    return this.#value === value ||
+      (Number.isNaN(this.#value) && Number.isNaN(value));
   }
 
   /** @inheritDoc */

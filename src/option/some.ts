@@ -126,6 +126,7 @@ export class SomeStrategy<T> implements BaseOptionStrategy<T> {
     return this;
   }
   contains(value: T): boolean {
-    return this.#value === value;
+    return this.#value === value ||
+      (Number.isNaN(this.#value) && Number.isNaN(value));
   }
 }

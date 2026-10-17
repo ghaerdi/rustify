@@ -1026,3 +1026,25 @@ describe("Result.isOk / Result.isErr type guards", () => {
     });
   });
 });
+
+describe("contains NaN", () => {
+  test("Ok(NaN).contains(NaN) should return true (NaN-specific check)", () => {
+    expect(Ok(NaN).contains(NaN)).toBe(true);
+  });
+
+  test("Ok(0).contains(-0) should return true (=== behavior preserved)", () => {
+    expect(Ok(0).contains(-0)).toBe(true);
+  });
+
+  test("Ok(5).contains(5) should return true", () => {
+    expect(Ok(5).contains(5)).toBe(true);
+  });
+
+  test("Ok(5).contains(10) should return false", () => {
+    expect(Ok(5).contains(10)).toBe(false);
+  });
+
+  test("Ok(NaN).contains(0) should return false (NaN is not 0)", () => {
+    expect(Ok(NaN).contains(0)).toBe(false);
+  });
+});

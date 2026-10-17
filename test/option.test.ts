@@ -945,4 +945,172 @@ describe("Option.isSome / Option.isNone type guards", () => {
       assertSpyCalls(calls, 2);
     });
   });
+
+  describe("Error propagation", () => {
+    describe("fromNullable", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Option.fromNullable(() => {
+            throw new Error("fromNullable error");
+          })
+        ).toThrow("fromNullable error");
+      });
+    });
+
+    describe("unwrapOrElse", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          None<number>().unwrapOrElse(() => {
+            throw new Error("unwrapOrElse error");
+          })
+        ).toThrow("unwrapOrElse error");
+      });
+    });
+
+    describe("map", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Some(5).map((_) => {
+            throw new Error("map error");
+          })
+        ).toThrow("map error");
+      });
+    });
+
+    describe("inspect", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Some(5).inspect((_) => {
+            throw new Error("inspect error");
+          })
+        ).toThrow("inspect error");
+      });
+    });
+
+    describe("andThen", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Some(5).andThen((_) => {
+            throw new Error("andThen error");
+          })
+        ).toThrow("andThen error");
+      });
+    });
+
+    describe("orElse", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          None<number>().orElse(() => {
+            throw new Error("orElse error");
+          })
+        ).toThrow("orElse error");
+      });
+    });
+
+    describe("filter", () => {
+      test("should propagate thrown errors from the predicate", () => {
+        expect(() =>
+          Some(5).filter((_) => {
+            throw new Error("filter error");
+          })
+        ).toThrow("filter error");
+      });
+    });
+  });
+
+  describe("contains NaN", () => {
+    test("Some(NaN).contains(NaN) should return true (NaN-specific check)", () => {
+      expect(Some(NaN).contains(NaN)).toBe(true);
+    });
+
+    test("Some(0).contains(-0) should return true (=== behavior preserved)", () => {
+      expect(Some(0).contains(-0)).toBe(true);
+    });
+
+    test("Some(5).contains(5) should return true", () => {
+      expect(Some(5).contains(5)).toBe(true);
+    });
+
+    test("Some(5).contains(10) should return false", () => {
+      expect(Some(5).contains(10)).toBe(false);
+    });
+  });
+
+  describe("Option.all edge cases", () => {
+    test("single-element array with Some should return Some([value])", () => {
+      const result = Option.all([Some(42)]);
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toEqual([42]);
+    });
+
+    test("all-None array should return None", () => {
+      const result = Option.all([None<number>(), None<string>()]);
+      expect(result.isNone()).toBe(true);
+    });
+  });
+
+  describe("Option.traverse empty array", () => {
+    test("should return Some([])", () => {
+      const result = Option.traverse([], (_n: number) => Some(_n * 2));
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toEqual([]);
+    });
+  });
+
+  describe("Option.or / Option.xor cross-type", () => {
+    test('None<number>().or(Some("hello")) should return Some("hello")', () => {
+      const result = None<string>().or(Some("hello"));
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toBe("hello");
+    });
+
+    test('None<number>().xor(Some("hello")) should return Some("hello")', () => {
+      const result = None<string>().xor(Some("hello"));
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toBe("hello");
+    });
+  });
+
+  describe("Option.zip / zipWith same-type", () => {
+    test("Some(1).zip(Some(2)) should return Some([1, 2])", () => {
+      const result = Some(1).zip(Some(2));
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toEqual([1, 2]);
+    });
+
+    test("Some(1).zipWith(Some(2), (a, b) => a + b) should return Some(3)", () => {
+      const result = Some(1).zipWith(Some(2), (a, b) => a + b);
+      expect(result.isSome()).toBe(true);
+      expect(result.unwrap()).toBe(3);
+    });
+  });
+
+  describe("Option.isNoneOr lazy evaluation", () => {
+    test("should NOT call the predicate for Some when it would return false", () => {
+      const calls: number[] = [];
+      const result = Some(2).isNoneOr((v) => {
+        calls.push(v);
+        return v > 3;
+      });
+      expect(result).toBe(false);
+      expect(calls).toEqual([2]);
+    });
+  });
+
+  describe("Option.copied deep-clone verification", () => {
+    test("copied on Some should return the same reference (no deep clone)", () => {
+      const x = Some(5);
+      const y = x.copied();
+      expect(y).toBe(x);
+    });
+  });
+
+  describe("Option.insert return-value verification", () => {
+    test("insert should return the inserted value", () => {
+      const x = None<number>();
+      const returned = x.insert(42);
+      expect(returned).toBe(42);
+      expect(x.unwrap()).toBe(42);
+    });
+  });
 });

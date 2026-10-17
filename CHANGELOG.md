@@ -82,6 +82,12 @@
 
 ### Fixes
 
+- **`contains(NaN)` reported `false` for a value that does contain `NaN`.**
+  `Some(NaN).contains(NaN)` and `Ok(NaN).contains(NaN)` compared with `===`,
+  which is false for `NaN` against itself. Both now add an explicit `NaN` check,
+  so a `Some`/`Ok` holding `NaN` answers `true` for `NaN`. The rest of the
+  semantics are untouched: `contains` still uses `===` (so `0` / `-0` stays
+  `true`), and no coercion is introduced.
 - Sub-pattern matching is documented as what it is: **structural over the listed
   subset**. `Result.err({ code: 13 })` matches an error carrying `code: 13` with
   or without a discriminant, and a misspelled discriminant (`{ kynd: "io" }`)
