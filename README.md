@@ -212,6 +212,8 @@ Full API reference, `match()` guide, and worked examples live in the
   API.
 - [match](https://github.com/ghaerdi/rustify/wiki/match) — type-safe pattern
   matching.
+- [Patterns](https://github.com/ghaerdi/rustify/wiki/Patterns) — five patterns
+  for robust TypeScript, from discriminated unions to boundary parsing.
 - [Examples](https://github.com/ghaerdi/rustify/wiki/Examples) — worked
   examples.
 
