@@ -97,6 +97,18 @@
   `Pattern<T>` would reject the subset form entirely. `.exhaustive()` remains
   the safety net.
 
+### Tests
+
+- Sub-pattern coverage: runtime tests for `Result.ok(sub)` / `Result.err(sub)` /
+  `Option.some(sub)` (case order, `matches()`, `P.*` guards, subset matching,
+  misspelled discriminants) plus 28 compile-time cases under `test/types/` and
+  an executable test that runs the README examples and asserts their declared
+  output.
+- Closure hygiene: thrown errors from `map`, `mapErr`, `andThen`, `orElse`,
+  `inspect` and `inspectErr` propagate unchanged; `Result.iter` stays lazy;
+  `intoOk` / `intoErr` narrow at the type level. `contains(NaN)` is covered on
+  both `Some` and `Ok`, and fails against the pre-fix code.
+
 ## 2.3.0
 
 _(Folds the four pre-release entries `2.3.0-beta.1` … `2.3.0-beta.4`.)_

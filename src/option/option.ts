@@ -395,12 +395,15 @@ export interface OptionMethods<T> {
   takeIf(predicate: (value: T) => boolean): Option<T>;
 
   /**
-   * Returns `true` if the option is `Some` and the value equals `value` (via `===`).
+   * Returns `true` if the option is `Some` and the value equals `value`.
+   * Comparison is `===` plus an explicit `NaN` check, so `Some(NaN)` contains
+   * `NaN`.
    * @param value The value to compare against.
    * @example
    * ```typescript
    * Some(5).contains(5); // true
    * Some(5).contains(10); // false
+   * Some(NaN).contains(NaN); // true
    * None().contains(5); // false
    * ```
    */

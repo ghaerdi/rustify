@@ -499,12 +499,15 @@ export interface BaseResult<T, E>
 
   /**
    * Returns `true` if the result is `Ok` and the contained value equals `value`.
+   * Comparison is `===` plus an explicit `NaN` check, so `Ok(NaN)` contains
+   * `NaN`.
    * @param value The value to compare against.
    * @returns `true` if the result is `Ok` and equal to `value`.
    * @example
    * ```typescript
    * Ok(5).contains(5);  // true
    * Ok(5).contains(10); // false
+   * Ok(NaN).contains(NaN); // true
    * Err("error").contains(5); // false
    * ```
    */
