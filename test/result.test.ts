@@ -819,7 +819,10 @@ describe("Result", () => {
           Ok(Ok("hello")),
         );
         expect(x.flatten().unwrap().unwrap()).toBe("hello");
-        expect(x.flatten().flatten().unwrap()).toBe("hello");
+        expect(
+          (x.flatten() as Ok<Result<string, string>, string>).flatten()
+            .unwrap(),
+        ).toBe("hello");
       });
     });
   });
@@ -931,6 +934,95 @@ describe("Result.isOk / Result.isErr type guards", () => {
       expect(result.isErr()).toBe(true);
       expect(result.unwrapErr()).toBe("boom");
       assertSpyCalls(calls, 2);
+    });
+  });
+
+  describe("Error propagation", () => {
+    describe("map", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Ok(5).map((_) => {
+            throw new Error("map error");
+          })
+        ).toThrow("map error");
+      });
+    });
+
+    describe("mapErr", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Err("oops").mapErr((_) => {
+            throw new Error("mapErr error");
+          })
+        ).toThrow("mapErr error");
+      });
+    });
+
+    describe("andThen", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Ok(5).andThen((_) => {
+            throw new Error("andThen error");
+          })
+        ).toThrow("andThen error");
+      });
+    });
+
+    describe("orElse", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Err("oops").orElse((_) => {
+            throw new Error("orElse error");
+          })
+        ).toThrow("orElse error");
+      });
+    });
+
+    describe("inspect", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Ok(5).inspect((_) => {
+            throw new Error("inspect error");
+          })
+        ).toThrow("inspect error");
+      });
+    });
+
+    describe("inspectErr", () => {
+      test("should propagate thrown errors from the closure", () => {
+        expect(() =>
+          Err("oops").inspectErr((_) => {
+            throw new Error("inspectErr error");
+          })
+        ).toThrow("inspectErr error");
+      });
+    });
+  });
+
+  describe("Result.iter lazy evaluation", () => {
+    test("iter should not yield values for Err", () => {
+      const result = Err("error");
+      const iter = result.iter();
+      const values = [...iter];
+      expect(values).toEqual([]);
+    });
+  });
+
+  describe("Result.intoOk / intoErr type narrowing", () => {
+    test("intoOk narrows to Ok type", () => {
+      const r: Result<number, string> = Ok(5);
+      if (r.isOk()) {
+        const val: number = r.intoOk();
+        expect(val).toBe(5);
+      }
+    });
+
+    test("intoErr narrows to Err type", () => {
+      const r: Result<number, string> = Err("boom");
+      if (r.isErr()) {
+        const err: string = r.intoErr();
+        expect(err).toBe("boom");
+      }
     });
   });
 });
