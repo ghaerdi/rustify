@@ -27,6 +27,7 @@ await build({
     { name: "./option", path: "./src/option/index.ts" },
     { name: "./result", path: "./src/result/index.ts" },
     { name: "./match", path: "./src/match/index.ts" },
+    { name: "./immutable", path: "./src/immutable/index.ts" },
   ],
   outDir: "./npm",
   // The library uses no Deno namespace or non-standard globals: only
@@ -86,6 +87,7 @@ const esmBundles = [
   "npm/esm/option/index.js",
   "npm/esm/result/index.js",
   "npm/esm/match/index.js",
+  "npm/esm/immutable/index.js",
 ];
 for (const entry of esmBundles) {
   const tmp = `${entry}.bundled.js`;
