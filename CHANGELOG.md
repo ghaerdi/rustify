@@ -28,10 +28,13 @@
   unwrapped value matches, and removes that variant from the accounting. `ok`
   and `err` are built by one shared factory, so they cannot drift apart.
 
-  Both markers require the sub-pattern: `Result.err()` is a compile error
-  (`TS2554`), and the bare pattern is expressed by passing `Result.err` itself.
-  That keeps a misspelled sub-pattern (`{ kynd: "io" }`) from silently degrading
-  into "matches everything".
+  Both markers require the sub-pattern at the type level: `Result.err()` is a
+  compile error (`TS2554`), and the bare pattern is expressed by passing
+  `Result.err` itself, so the two forms cannot be confused. A misspelled
+  sub-pattern (`{ kynd: "io" }`) still compiles — its parameter is an
+  unconstrained `<const P>(sub: P)` — but it never matches at runtime: the
+  variant it was meant to cover stays unhandled, and `.exhaustive()` reports it
+  (see Fixes).
 
   Additive and semver-MINOR: existing `.with(Result.ok, …)` /
   `.with(Result.err, …)` call sites compile and narrow exactly as they did
