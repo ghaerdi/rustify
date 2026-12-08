@@ -6,12 +6,19 @@
  * @internal
  */
 export function toString(val: unknown): string {
-  let value = String(val);
+  let value: string;
+  try {
+    value = String(val);
+  } catch {
+    // Objects without `toString`/`valueOf` (e.g. `Object.create(null)`) throw
+    // here. This runs on the error path, so it must never add a second failure.
+    value = "[object Object]";
+  }
   if (value === "[object Object]") {
     try {
-      value = JSON.stringify(val);
+      value = JSON.stringify(val) ?? value;
     } catch {
-      // Circular references or non-serializable values: fall back to String(val).
+      // Circular references or non-serializable values: keep the String form.
     }
   }
   return value;
