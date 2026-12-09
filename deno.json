@@ -1,7 +1,6 @@
 {
   "name": "@ghaerdi/rustify",
   "version": "2.4.0-beta.1",
-
   "license": "MIT",
   "nodeModulesDir": "auto",
   "exports": {
@@ -19,15 +18,19 @@
   },
   "tasks": {
     "check": "deno check src/ test/",
-    "test": "deno test",
+    "test": "deno test --allow-run=deno",
     "test:artifact": "deno task build:npm && node test/consumer/cross_entry.check.mjs",
     "build:npm": "deno run -A scripts/build_npm.ts"
   },
   "publish": {
-    "exclude": [
-      "./npm",
-      "./scripts",
-      "./test"
+    "include": [
+      "./src",
+      "README.md",
+      "LICENSE",
+      "CHANGELOG.md",
+      "package.json",
+      "deno.json",
+      "deno.lock"
     ]
   },
   "fmt": {
