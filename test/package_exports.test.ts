@@ -1,82 +1,109 @@
 /**
- * Guards the subpath parity between the two registries.
+ * Guards the public subpath surface of **both** registries.
  *
- * `deno.json`'s `exports` map is the JSR surface; `scripts/build_npm.ts`'s
- * `entryPoints` is the npm surface. Nothing in the repo compared them, and they
- * had already drifted: `./immutable` was exported on JSR and absent from the
- * npm build, so `import type { Immutable } from "@ghaerdi/rustify/immutable"`
- * resolved for a Deno user and failed with TS2307 for an npm user — while every
- * documented gate stayed green, because neither `deno check` nor `deno test`
- * ever resolves a published specifier.
+ * Two manifests declare the same five subpaths: `jsr.json` (TypeScript source,
+ * published to JSR) and `package.json` (compiled output, published to npm).
+ * Nothing links them: `scripts/build_npm.ts` derives its entry points from
+ * `package.json`'s `exports` only, and `bun test`/`tsc` never resolve a
+ * *published* specifier, so a subpath added to one manifest alone stays green
+ * everywhere. That is how `./immutable` once existed on JSR but not in the npm
+ * build, so `import type { Immutable } from "@ghaerdi/rustify/immutable"` failed
+ * for npm users while every documented gate passed.
  *
- * Both inputs are static imports (`type: "text"` / `type: "json"`), so the guard
- * needs no filesystem permission and keeps running under the documented
- * `deno test` (which passes no permission flags).
+ * The expected subpath list is written out by hand on purpose. Deriving it from
+ * either manifest would test a file against itself and could never fail.
  *
- * Non-vacuity: dropping `{ name: "./immutable", … }` from the build script
- * reddens it; renaming a subpath in `deno.json` alone reddens it too.
+ * Non-vacuity: renaming a subpath in either manifest, pointing one at a
+ * non-existent source, or making a subpath's `import` and `require` targets
+ * disagree reddens this.
  *
  * @module
  */
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import denoConfig from "../deno.json" with { type: "json" };
-import buildScript from "../scripts/build_npm.ts" with { type: "text" };
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import jsr from "../jsr.json" with { type: "json" };
+import pkg from "../package.json" with { type: "json" };
 
-/** Subpath names advertised to JSR, exactly as `deno.json` writes them. */
-function jsrSubpaths(): { name: string; target: string }[] {
-  return Object.entries(denoConfig.exports as Record<string, string>).map(
-    ([name, target]) => ({ name, target }),
-  );
+interface ExportTargets {
+  import: string;
+  require: string;
 }
 
-/** Subpath names emitted by the dnt build, plus every source file it builds. */
-function npmEntryPoints(): { names: Set<string>; paths: string[] } {
-  const open = buildScript.indexOf("entryPoints: [");
-  expect(open, "build_npm.ts declares an entryPoints array").toBeGreaterThan(
-    -1,
-  );
-  const close = buildScript.indexOf("\n  ],", open);
-  expect(close, "entryPoints array is terminated").toBeGreaterThan(open);
-  const block = buildScript.slice(open, close);
+/** Subpaths the package publishes, exactly as documented in README.md. */
+const EXPECTED_SUBPATHS = [
+  ".",
+  "./immutable",
+  "./match",
+  "./option",
+  "./result",
+];
 
-  const names = new Set<string>();
-  for (const m of block.matchAll(/name:\s*"([^"]+)"/g)) names.add(m[1]);
-  const paths = [...block.matchAll(/"([^"]+\.ts)"/g)].map((m) => m[1]);
-  // A bare string entry is the package root.
-  if (paths.includes("./src/index.ts")) names.add(".");
-  return { names, paths };
+const exportsMap = pkg.exports as Record<string, ExportTargets>;
+const jsrExports = jsr.exports as Record<string, string>;
+
+/** `./esm/option/index.js` / `./script/option/index.js` → `src/option/index.ts`. */
+function sourceFor(target: string): string {
+  return target
+    .replace(/^\.\/(?:esm|script)\//, "src/")
+    .replace(/\.js$/, ".ts");
 }
 
-describe("npm build covers the JSR export map", () => {
-  test("both surfaces are non-empty — the guard cannot pass on an empty set", () => {
-    const jsr = jsrSubpaths();
-    const npm = npmEntryPoints();
-    // A refactor that renames either field would otherwise make the parity
-    // assertion below compare nothing against nothing and report green.
-    expect(jsr.length).toBeGreaterThanOrEqual(5);
-    expect(npm.names.has(".")).toBe(true);
-    expect(npm.names.size).toBeGreaterThanOrEqual(2);
-    expect(npm.paths.length).toBeGreaterThanOrEqual(4);
+/** `./src/option/index.ts` → `src/option/index.ts` (JSR points at the source). */
+function jsrSourceFor(target: string): string {
+  return target.replace(/^\.\//, "");
+}
+
+describe("package.json exports", () => {
+  test("advertises exactly the documented subpaths", () => {
+    expect(Object.keys(exportsMap).sort()).toEqual(EXPECTED_SUBPATHS);
   });
 
-  test("every JSR subpath is an npm entry point", () => {
-    const jsr = jsrSubpaths().map((entry) => entry.name);
-    const npm = npmEntryPoints().names;
-    const missing = jsr.filter((name) => !npm.has(name));
-    expect(
-      missing,
-      `exported on JSR but not built for npm: ${missing.join(", ")}`,
-    ).toEqual([]);
-  });
-
-  test("every JSR subpath builds from the same source file", () => {
-    const jsr = jsrSubpaths();
-    const built = new Set(npmEntryPoints().paths);
-    expect(jsr.length).toBeGreaterThanOrEqual(5);
-    for (const { name, target } of jsr) {
-      expect(built.has(target), `${name} → ${target} is in entryPoints`)
-        .toBe(true);
+  test("every subpath builds from a source file that exists", () => {
+    for (const [subpath, targets] of Object.entries(exportsMap)) {
+      const source = sourceFor(targets.import);
+      expect(
+        existsSync(new URL(`../${source}`, import.meta.url)),
+        `${subpath} → ${source} is missing`,
+      ).toBe(true);
+      expect(
+        sourceFor(targets.require),
+        `${subpath}: require target disagrees with import target`,
+      ).toBe(source);
     }
+  });
+
+  test("targets point into the built trees", () => {
+    for (const [subpath, targets] of Object.entries(exportsMap)) {
+      expect(targets.import, `${subpath} import`).toMatch(/^\.\/esm\/.+\.js$/);
+      expect(targets.require, `${subpath} require`).toMatch(
+        /^\.\/script\/.+\.js$/,
+      );
+    }
+  });
+});
+
+describe("JSR and npm agree on the surface", () => {
+  test("jsr.json exports exactly the documented subpaths", () => {
+    expect(Object.keys(jsrExports).sort()).toEqual(EXPECTED_SUBPATHS);
+  });
+
+  test("every JSR subpath is built for npm from the same source file", () => {
+    for (const [subpath, target] of Object.entries(jsrExports)) {
+      const npmTargets = exportsMap[subpath];
+      expect(
+        npmTargets,
+        `${subpath} is missing from package.json exports`,
+      ).toBeDefined();
+      expect(
+        sourceFor(npmTargets.import),
+        `${subpath}: jsr.json points at ${jsrSourceFor(target)}, the npm build at ${sourceFor(npmTargets.import)}`,
+      ).toBe(jsrSourceFor(target));
+    }
+  });
+
+  test("both manifests carry the same version", () => {
+    // The release workflow checks package.json against the git tag; this keeps
+    // the second manifest from drifting away from it.
+    expect(jsr.version).toBe(pkg.version);
   });
 });
