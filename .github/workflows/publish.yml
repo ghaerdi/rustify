@@ -32,7 +32,7 @@ jobs:
       - name: Type check
         run: deno task check
       - name: Test
-        run: deno test
+        run: deno task test
       # Builds the npm artifact internally before checking its entry points.
       - name: Test npm artifact
         run: deno task test:artifact

@@ -29,7 +29,7 @@ jobs:
         run: deno task check
 
       - name: Run tests
-        run: deno test
+        run: deno task test
 
       - name: JSR publish dry-run
         run: deno publish --dry-run
