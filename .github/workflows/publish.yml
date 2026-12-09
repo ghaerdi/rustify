@@ -13,7 +13,7 @@ env:
   #   v2.2.1-rc.2   -> rc      -> npm publish --tag=rc
   # Computed inside the npm job (bash) so stable tags publish as latest.
 jobs:
-  # Gate both publishes on the tagged tree. `ci.yml` only runs on push/PR to
+  # Gate the publishes on the tagged tree. `ci.yml` only runs on push/PR to
   # main, so without this job nothing verifies the exact commit being released.
   # The two publish jobs run in parallel; if one failed after the other had
   # already published, that registry version would be immutable. Running the
@@ -26,19 +26,27 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
+      - uses: oven-sh/setup-bun@v2
         with:
-          deno-version: v2.x
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
       - name: Type check
-        run: deno task check
+        run: bun run check
+      # Includes the JSR publish-set guard, which runs `jsr publish --dry-run`.
       - name: Test
-        run: deno task test
+        run: bun run test
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
       # Builds the npm artifact internally before checking its entry points.
       - name: Test npm artifact
-        run: deno task test:artifact
+        run: bun run test:artifact
 
-  # JSR is pure TypeScript source. `deno publish` from Actions (OIDC) is what
-  # generates the SLSA provenance statement on jsr.io.
+  # JSR is pure TypeScript source. `jsr publish` from Actions (OIDC) is what
+  # generates the SLSA provenance statement on jsr.io. The `jsr` CLI is a dev
+  # dependency, so no Deno CLI is involved; the checkout is clean, so the CLI's
+  # dirty-tree guard is satisfied.
   jsr:
     name: Publish to JSR
     needs: verify
@@ -48,14 +56,16 @@ jobs:
       id-token: write # OIDC — required for provenance
     steps:
       - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
+      - uses: oven-sh/setup-bun@v2
         with:
-          deno-version: v2.x
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
       - name: Publish to JSR
-        run: deno publish
+        run: bun run jsr:publish
 
-  # npm publishes the COMPILED artifact built by deno dnt. Uses trusted
-  # publishing (OIDC) — no NPM_TOKEN secret needed. Configure the trusted
+  # npm publishes the COMPILED artifact built by `scripts/build_npm.ts`. Uses
+  # trusted publishing (OIDC) — no NPM_TOKEN secret needed. Configure the trusted
   # publisher on npmjs.com (package Settings → Trusted publishing) with:
   #   user: ghaerdi, repo: rustify, workflow: publish.yml, action: npm publish
   # Trusted publishing needs npm CLI 11.5.1+; the "Upgrade npm" step ensures it.
@@ -68,9 +78,9 @@ jobs:
       id-token: write # OIDC — required for trusted publishing + provenance
     steps:
       - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
+      - uses: oven-sh/setup-bun@v2
         with:
-          deno-version: v2.x
+          bun-version: latest
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -80,6 +90,8 @@ jobs:
         # trusted publishing — it silently falls back to NODE_AUTH_TOKEN and
         # fails with a 404. Pin npm >= 11 so OIDC is used.
         run: npm install -g npm@11
+      - name: Install
+        run: bun install --frozen-lockfile
       - name: Verify version matches git tag
         if: github.event_name == 'release'
         run: |
@@ -89,8 +101,8 @@ jobs:
             echo "error: package.json version ($PKG_VERSION) != git tag ($TAG_VERSION)" >&2
             exit 1
           fi
-      - name: Build npm package (deno dnt)
-        run: deno task build:npm
+      - name: Build npm package
+        run: bun run build
       - name: Publish to npm
         run: |
           cd npm
