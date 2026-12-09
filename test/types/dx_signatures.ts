@@ -11,9 +11,17 @@
  * tuples into arrays, left `readonly T[]` elements mutable, and destroyed
  * functions with declared parameters.
  *
- * Group 10 is a different kind of test and is green on `560472a` by design: it
- * guards a fix that was **rejected** (`None()` defaulted to `never`, which broke
- * `.or(Some(10))`). Do not read it as a pre-fix battery item.
+ * Group 10 is green on `560472a` by design and guards a **pair**, not a pre-fix
+ * failure: `099c22c` made `None()` the bottom option (`Option<never>`) *and*
+ * widened `or`/`orElse`/`xor` to `Option<T | U>`. Either half alone breaks the
+ * common composition — defaulting `None` to `never` without widening `or` is
+ * what used to make `None().or(Some(10))` fail — so group 10 is what keeps the
+ * two halves together.
+ *
+ * Note for `None`: pin it at a **call site**. `ReturnType<typeof None>` is
+ * `Option<unknown>`, because TypeScript instantiates a generic's type parameters
+ * from their constraint, not from their default — a pin written that way
+ * measures the wrong type and reads green.
  *
  * Scope: these run against `src/`. They do not prove the emitted `.d.ts` keeps
  * the predicates — `dnt` is a second transform, and nothing in the repo type-
@@ -107,6 +115,11 @@ export const frozenConfigAssignable: FrozenConfig = {
 // ── 10. `None()` is the bottom of the Option lattice ───────────────────────
 // `None()` infers `never`, so a bare `None()` in a callback no longer poisons
 // the result with `unknown`, and `or`/`orElse`/`xor` widen to the concrete side.
+// Pinned at a call site on purpose: `ReturnType<typeof None>` is
+// `Option<unknown>` — TypeScript instantiates a generic from its constraint, not
+// from its default — so a pin written that way measures nothing.
+const bareNone = None();
+export const bareNoneInfersNever: Eq<typeof bareNone, Option<never>> = true;
 const andThenNone = Some(5).andThen(() => None());
 export const andThenNoneInfersNever: Eq<typeof andThenNone, Option<never>> =
   true;
