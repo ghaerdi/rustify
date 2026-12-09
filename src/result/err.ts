@@ -2,7 +2,6 @@ import type { BaseResult, ResultMatcher } from "./types.ts";
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
 import { Err } from "./result.ts";
-import type { Ok } from "./result.ts";
 import type { Result } from "./result.ts";
 import { RESULT_BRAND, toString } from "../utils.ts";
 
@@ -37,7 +36,7 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
   }
 
   /** @inheritDoc */
-  isOk(): this is Err<T, E> & Ok<T, E>;
+  isOk(): this is never;
   /** @inheritDoc */
   isOk(): false;
   /** @inheritDoc */

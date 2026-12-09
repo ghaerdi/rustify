@@ -96,9 +96,17 @@
   `Object.keys`/`JSON.stringify`/`deepStrictEqual` are unchanged.
 - **The instance guards now narrow their receiver.** `Option.isSome()`,
   `Option.isNone()`, `Result.isOk()` and `Result.isErr()` are type predicates,
-  so `if (result.isOk())` narrows to `Ok<T, E>` and the else branch to
-  `Err<T, E>`. The literal returns (`isOk(): true` on `Ok`) are unchanged, so
-  pattern matching and exhaustiveness accounting keep working.
+  so `if (result.isOk())` narrows to exactly `Ok<T, E>` and the else branch to
+  exactly `Err<T, E>` — no intersection residue, so an invariant
+  `Equals<typeof narrowed, Ok<T, E>>` holds. The literal returns (`isOk(): true`
+  on `Ok`) are unchanged, so pattern matching and exhaustiveness accounting keep
+  working.
+- **`None()` is the bottom of the `Option` lattice.** `None<T = never>()` means
+  a bare `None()` in a callback no longer poisons the result:
+  `Some(5).andThen(() => None())` is `Option<never>`, not `Option<unknown>`. To
+  keep the common composition compiling, `or`, `orElse` and `xor` now widen to
+  `Option<T | U>` (`None().or(Some(10))` is `Option<number>`,
+  `Some(1).or(Some("a"))` is `Option<number | string>`).
 - **`filter` keeps a type predicate.** `Option.filter((v): v is S)` now returns
   `Option<S>` instead of widening back to `Option<T>`.
 - **`flatten()` and `transpose()` infer from the receiver.**

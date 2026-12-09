@@ -104,8 +104,18 @@ export const frozenConfigAssignable: FrozenConfig = {
   label: "cfg",
 };
 
-// ── 10. `None()` still composes with a concrete Option ─────────────────────
-// Guard for the rejected "default `None` to never" fix: it broke
-// `None().or(Some(10))`, so `None()` keeps its inferred `unknown`.
-export const noneOrConcrete = None().or(Some(10));
-export const noneOrElseConcrete = None().orElse(() => Some(10));
+// ── 10. `None()` is the bottom of the Option lattice ───────────────────────
+// `None()` infers `never`, so a bare `None()` in a callback no longer poisons
+// the result with `unknown`, and `or`/`orElse`/`xor` widen to the concrete side.
+const andThenNone = Some(5).andThen(() => None());
+export const andThenNoneInfersNever: Eq<typeof andThenNone, Option<never>> =
+  true;
+const noneOrConcrete = None().or(Some(10));
+export const noneOrConcreteInfers: Eq<typeof noneOrConcrete, Option<number>> =
+  true;
+const noneOrElseConcrete = None().orElse(() => Some(10));
+export const noneOrElseInfers: Eq<typeof noneOrElseConcrete, Option<number>> =
+  true;
+const mixedOr = Some(1).or(Some("a"));
+export const orWidensToUnion: Eq<typeof mixedOr, Option<number | string>> =
+  true;

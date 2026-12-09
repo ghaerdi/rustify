@@ -193,7 +193,7 @@ export interface OptionMethods<T> {
    * None().or(Some(10)).unwrap(); // 10
    * ```
    */
-  or(res: Option<T>): Option<T>;
+  or<U>(res: Option<U>): Option<T | U>;
 
   /**
    * Returns self if `Some`, otherwise calls `fn()` and returns the result.
@@ -203,7 +203,7 @@ export interface OptionMethods<T> {
    * None().orElse(() => Some(10)).unwrap(); // 10
    * ```
    */
-  orElse(fn: () => Option<T>): Option<T>;
+  orElse<U>(fn: () => Option<U>): Option<T | U>;
 
   /**
    * Returns `Some` if exactly one of self or `optb` is `Some`, otherwise `None`.
@@ -215,7 +215,7 @@ export interface OptionMethods<T> {
    * Some(1).xor(Some(2)).isNone(); // true
    * ```
    */
-  xor(optb: Option<T>): Option<T>;
+  xor<U>(optb: Option<U>): Option<T | U>;
 
   /**
    * Returns a new `Option` with a deep clone of the value (via `structuredClone`).
@@ -666,14 +666,20 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
   /** @inheritDoc */ andThen<U>(fn: (value: T) => Option<U>): Option<U> {
     return this.#wrap(this.#inner.andThen((v) => fn(v)._inner));
   }
-  /** @inheritDoc */ or(res: Option<T>): Option<T> {
-    return this.#inner.isSome() ? (this as Option<T>) : res;
+  /** @inheritDoc */ or<U>(res: Option<U>): Option<T | U> {
+    return this.#inner.isSome()
+      ? (this as Option<T | U>)
+      : (res as Option<T | U>);
   }
-  /** @inheritDoc */ orElse(fn: () => Option<T>): Option<T> {
-    return this.#inner.isSome() ? (this as Option<T>) : fn();
+  /** @inheritDoc */ orElse<U>(fn: () => Option<U>): Option<T | U> {
+    return this.#inner.isSome()
+      ? (this as Option<T | U>)
+      : (fn() as Option<T | U>);
   }
-  /** @inheritDoc */ xor(optb: Option<T>): Option<T> {
-    return this.#wrap(this.#inner.xor(optb._inner));
+  /** @inheritDoc */ xor<U>(optb: Option<U>): Option<T | U> {
+    return this.#wrap(
+      this.#inner.xor(optb._inner as unknown as BaseOptionStrategy<T>),
+    ) as Option<T | U>;
   }
   /** @inheritDoc */ cloned(): Option<T> {
     return this.#wrap(this.#inner.cloned());
@@ -914,7 +920,8 @@ export const Some = <T>(value: T): Option<T> =>
  * x.unwrapOr(0); // 0
  * ```
  */
-export const None = <T>(): Option<T> => new OptionImpl(new NoneStrategy<T>());
+export const None = <T = never>(): Option<T> =>
+  new OptionImpl(new NoneStrategy<T>());
 
 /** @internal Success value types of a tuple of Options, preserving tuple shape. */
 type OptionAllValues<T extends readonly Option<unknown>[]> = {
