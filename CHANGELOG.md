@@ -8,7 +8,8 @@
   test runner, the script runner and the package manager. Nothing in `src/`
   changed behaviour: the sources were already runtime-agnostic TypeScript, and
   the published artifact still supports Node (`import` **and** `require`,
-  `engines.node >= 18`).
+  `engines.node >= 18` — declared once in the repo `package.json` and passed
+  through by the build, which fails rather than shipping an artifact without it).
 
   | Concern       | Before                       | After                                     |
   | ------------- | ---------------------------- | ----------------------------------------- |
@@ -32,6 +33,14 @@
   so `bun run jsr:publish` and `jsr publish --dry-run` need no Deno install. The
   publish workflow still publishes both registries from a released tag, in
   parallel, behind the same `verify` gate.
+- **`package.json` no longer ships in the JSR tarball.** Its `exports` map points
+  at `./esm/*.js` and `./script/*.js`, which only exist in the npm build, so a
+  JSR consumer would have received a manifest naming files absent from the
+  tarball; JSR resolves the package through `jsr.json`, which already carries the
+  name, version, license, exports and `publish.include`. The published set is
+  now 22 paths — the 18 files under `src/` plus four root files (`CHANGELOG.md`,
+  `jsr.json`, `LICENSE`, `README.md`) — and `test/publish_set.test.ts` asserts
+  exactly that set, so reintroducing the manifest turns the suite red.
 - **CI builds the artifact on every change.** The npm artifact is produced by
   repo code now, so `ci.yml` builds it and runs the entry-point check on every
   push and pull request instead of leaving breakage to a release. Both workflows
@@ -57,9 +66,12 @@
   `describe`/`test`/`expect`/`mock` from `bun:test` and two local helpers in
   `test/support/` (`assertType`/`IsExact`, and the `*.md` import declaration).
 - `test/publish_set.test.ts` now drives the `jsr` CLI instead of `deno publish`
-  and asserts the same exact publish set; `test/package_exports.test.ts` guards
-  **both** export maps — `jsr.json` and `package.json` must list the same
-  subpaths, point at the same source files, and carry the same version.
+  and asserts the exact publish set against a **clean** tree: the spawn omits
+  `--allow-dirty`, so a green run means the committed content is what would ship
+  (the interactive `bun run jsr:check` keeps the flag).
+  `test/package_exports.test.ts` guards **both** export maps — `jsr.json` and
+  `package.json` must list the same subpaths, point at the same source files,
+  and carry the same version.
 - `test/consumer/cross_entry.check.mjs` (`bun run test:artifact`) additionally
   asserts that every exported subpath ships a module **and** a declaration in
   both trees, and that no declaration references a `.ts` file.

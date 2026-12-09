@@ -22,13 +22,21 @@
  *     errors when a module referenced by a package export is missing from the
  *     publish set.
  *
+ * The repo `package.json` is deliberately not in the set: its `exports` map
+ * points at `./esm/*.js` and `./script/*.js`, which only exist in the npm build.
+ * Shipping it to JSR would hand consumers a manifest whose export targets are
+ * absent from the tarball; JSR resolves through `jsr.json`, so `package.json`
+ * adds nothing there.
+ *
  * The expected set is written out by hand on purpose. Deriving it from
  * `jsr.json` would test the config against itself and could never fail.
  *
  * The check runs the `jsr` CLI (a dev dependency installed by `bun install`) —
  * JSR's publisher is its own tool, not the Deno CLI, so publishing needs no
- * Deno. `--allow-dirty` keeps the check usable on a working tree with
- * uncommitted edits, which is where it usually runs; CI checks out clean.
+ * Deno. The spawn deliberately omits `--allow-dirty`: `jsr publish` refuses a
+ * dirty tree, and that refusal is the point — a green run has to mean the
+ * committed content is what would ship. Use `bun run jsr:check` (which keeps the
+ * flag) for an interactive look at the set while editing.
  */
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -42,13 +50,12 @@ const JSR_BIN = fileURLToPath(
   new URL("../node_modules/.bin/jsr", import.meta.url),
 );
 
-/** Exact files JSR should receive: `src/**` plus the five root files. */
+/** Exact files JSR should receive: `src/**` plus the four root files. */
 const EXPECTED_PUBLISH_SET: readonly string[] = [
   "CHANGELOG.md",
   "LICENSE",
   "README.md",
   "jsr.json",
-  "package.json",
   "src/immutable/index.ts",
   "src/index.ts",
   "src/match/index.ts",
@@ -94,8 +101,8 @@ export function publishedSet(output: string, root: string): string[] {
     .sort();
 }
 
-test("JSR tarball contains exactly the source tree and its five root files", () => {
-  const result = spawnSync(JSR_BIN, ["publish", "--dry-run", "--allow-dirty"], {
+test("JSR tarball contains exactly the source tree and its four root files", () => {
+  const result = spawnSync(JSR_BIN, ["publish", "--dry-run"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     timeout: 180_000,
@@ -107,7 +114,12 @@ test("JSR tarball contains exactly the source tree and its five root files", () 
   ).toBeUndefined();
 
   const output = `${result.stdout}${result.stderr}`;
-  expect(result.status, `jsr publish --dry-run failed:\n${output}`).toBe(0);
+  expect(
+    result.status,
+    `jsr publish --dry-run failed:\n${output}\n` +
+      "If it aborted on uncommitted changes, that is this test's job: commit " +
+      "first, or use `bun run jsr:check` for a look at the set while editing.",
+  ).toBe(0);
 
   const published = publishedSet(output, REPO_ROOT);
 

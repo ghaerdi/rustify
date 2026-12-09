@@ -185,6 +185,13 @@ for await (const file of files("npm/esm", ".js")) {
 // also carries `devDependencies` and `scripts` that must not ship. `exports`
 // and the metadata fields are passed through verbatim, so `npm/package.json`
 // cannot describe a different public surface than the one that was just built.
+//
+// `engines` is a requirement of the published artifact and is declared once, in
+// the repo manifest; it is passed through rather than restated here. A missing
+// value is a build error, not a field that quietly drops out of the tarball.
+if (!pkg.engines) {
+  throw new Error("package.json: missing engines for the npm artifact");
+}
 const distPkg = {
   name: pkg.name,
   version: pkg.version,
@@ -204,7 +211,7 @@ const distPkg = {
   exports: pkg.exports,
   // Allow-list exactly what ships (npm always adds package.json).
   files: ["esm/", "script/", "LICENSE", "README.md"],
-  engines: { node: ">=18" },
+  engines: pkg.engines,
 };
 
 await writeFile("npm/package.json", `${JSON.stringify(distPkg, null, 2)}\n`);

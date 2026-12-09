@@ -10,13 +10,6 @@
     "./immutable": "./src/immutable/index.ts"
   },
   "publish": {
-    "include": [
-      "src",
-      "README.md",
-      "LICENSE",
-      "CHANGELOG.md",
-      "package.json",
-      "jsr.json"
-    ]
+    "include": ["src", "README.md", "LICENSE", "CHANGELOG.md", "jsr.json"]
   }
 }
