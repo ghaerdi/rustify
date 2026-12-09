@@ -4,7 +4,7 @@ import { NoneStrategy } from "./none.ts";
 import { PATTERN } from "../match/types.ts";
 import type { AbsentPattern, RefinePattern } from "../match/types.ts";
 import { extractPattern } from "../match/patterns.ts";
-import { toString } from "../utils.ts";
+import { OPTION_BRAND, toString } from "../utils.ts";
 import { Err, Ok } from "../result/index.ts";
 
 /**
@@ -25,12 +25,16 @@ export interface OptionMethods<T> {
 
   /**
    * Returns `true` if the option is a `Some` value.
+   *
+   * Narrows the receiver to the `Some` variant, so `option.unwrap()` is usable
+   * in the true branch without a cast.
    * @example
    * ```typescript
    * Some(5).isSome(); // true
    * None().isSome(); // false
    * ```
    */
+  isSome(): this is Option<T> & { __tag: "some" };
   isSome(): boolean;
 
   /**
@@ -47,12 +51,15 @@ export interface OptionMethods<T> {
 
   /**
    * Returns `true` if the option is `None`.
+   *
+   * Narrows the receiver to the `None` variant.
    * @example
    * ```typescript
    * None().isNone(); // true
    * Some(5).isNone(); // false
    * ```
    */
+  isNone(): this is Option<T> & { __tag: "none" };
   isNone(): boolean;
 
   /**
@@ -268,10 +275,14 @@ export interface OptionMethods<T> {
    * Some(None()).flatten().isNone(); // true
    * ```
    */
+  flatten<U>(this: Option<Option<U>>): Option<U>;
   flatten<U>(): Option<U>;
 
   /**
    * Returns `Some(value)` if `Some` and predicate passes, otherwise `None`.
+   *
+   * When the predicate is a type guard (`value is S`), the result narrows to
+   * `Option<S>`.
    * @param predicate The function to test the contained value.
    * @example
    * ```typescript
@@ -279,6 +290,7 @@ export interface OptionMethods<T> {
    * Some(5).filter(x => x > 10).isNone(); // true
    * ```
    */
+  filter<S extends T>(predicate: (value: T) => value is S): Option<S>;
   filter(predicate: (value: T) => boolean): Option<T>;
 
   /**
@@ -314,6 +326,9 @@ export interface OptionMethods<T> {
    * None().transpose().unwrap().isNone(); // true
    * ```
    */
+  transpose<U, E>(
+    this: Option<import("../result/index.ts").Result<U, E>>,
+  ): import("../result/index.ts").Result<Option<U>, E>;
   transpose<U, E>(): import("../result/index.ts").Result<Option<U>, E>;
 
   /**
@@ -573,6 +588,7 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
     inner: BaseOptionStrategy<T> & { readonly __tag: K },
   ) {
     this.#inner = inner;
+    Object.defineProperty(this, OPTION_BRAND, { value: true });
   }
 
   /**
@@ -600,13 +616,23 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
     return this.#inner;
   }
 
-  /** @inheritDoc */ isSome(): boolean {
+  /** @inheritDoc */
+  isSome(): this is Option<T> & { __tag: "some" };
+  /** @inheritDoc */
+  isSome(): boolean;
+  /** @inheritDoc */
+  isSome(): boolean {
     return this.#inner.isSome();
   }
   /** @inheritDoc */ isSomeAnd(fn: (value: T) => boolean): boolean {
     return this.#inner.isSomeAnd(fn);
   }
-  /** @inheritDoc */ isNone(): boolean {
+  /** @inheritDoc */
+  isNone(): this is Option<T> & { __tag: "none" };
+  /** @inheritDoc */
+  isNone(): boolean;
+  /** @inheritDoc */
+  isNone(): boolean {
     return this.#inner.isNone();
   }
   /** @inheritDoc */ expect(message: string): T {
@@ -664,10 +690,20 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
   /** @inheritDoc */ match<U, V>(matcher: OptionMatcher<T, U, V>): U | V {
     return this.#inner.match(matcher);
   }
-  /** @inheritDoc */ flatten<U>(): Option<U> {
-    return this.#wrap(this.#inner.flatten());
+  /** @inheritDoc */
+  flatten<U>(this: Option<Option<U>>): Option<U>;
+  /** @inheritDoc */
+  flatten<U>(): Option<U>;
+  /** @inheritDoc */
+  flatten<U>(): Option<U> {
+    return this.#wrap(this.#inner.flatten<U>());
   }
-  /** @inheritDoc */ filter(predicate: (value: T) => boolean): Option<T> {
+  /** @inheritDoc */
+  filter<S extends T>(predicate: (value: T) => value is S): Option<S>;
+  /** @inheritDoc */
+  filter(predicate: (value: T) => boolean): Option<T>;
+  /** @inheritDoc */
+  filter(predicate: (value: T) => boolean): Option<T> {
     if (this.#inner.isSome() && predicate(this.#inner.unwrap())) {
       return this as Option<T>;
     }
@@ -683,17 +719,17 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
   ): import("../result/index.ts").Result<T, E> {
     return this.#inner.okOrElse(fn);
   }
-  /** @inheritDoc */ transpose<U, E>(): import("../result/index.ts").Result<
-    Option<U>,
-    E
-  > {
-    const result = this.#inner
-      .transpose() as import("../result/index.ts").Result<
-        BaseOptionStrategy<U>,
-        E
-      >;
+  /** @inheritDoc */
+  transpose<U, E>(
+    this: Option<import("../result/index.ts").Result<U, E>>,
+  ): import("../result/index.ts").Result<Option<U>, E>;
+  /** @inheritDoc */
+  transpose<U, E>(): import("../result/index.ts").Result<Option<U>, E>;
+  /** @inheritDoc */
+  transpose<U, E>(): import("../result/index.ts").Result<Option<U>, E> {
+    const result = this.#inner.transpose<U, E>();
     if (result.isOk()) {
-      return Ok(this.#wrap(result.unwrap() as BaseOptionStrategy<U>));
+      return Ok(this.#wrap(result.unwrap()));
     } else {
       return Err(result.unwrapErr());
     }
@@ -840,7 +876,9 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
    * ```
    */
   static isOption<T>(value: unknown): value is Option<T> {
-    return value instanceof OptionImpl;
+    return value instanceof OptionImpl ||
+      (typeof value === "object" && value !== null &&
+        (value as Record<PropertyKey, unknown>)[OPTION_BRAND] === true);
   }
 }
 

@@ -20,6 +20,7 @@
   "tasks": {
     "check": "deno check src/ test/",
     "test": "deno test",
+    "test:artifact": "deno task build:npm && node test/consumer/cross_entry.check.mjs",
     "build:npm": "deno run -A scripts/build_npm.ts"
   },
   "publish": {

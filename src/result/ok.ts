@@ -2,8 +2,9 @@ import type { BaseResult, ResultMatcher } from "./types.ts";
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
 import { Ok } from "./result.ts";
+import type { Err } from "./result.ts";
 import type { Result } from "./result.ts";
-import { toString } from "../utils.ts";
+import { RESULT_BRAND, toString } from "../utils.ts";
 
 /**
  * @internal
@@ -17,6 +18,7 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
       return new OkImpl(value);
     }
     this.#value = value;
+    Object.defineProperty(this, RESULT_BRAND, { value: true });
   }
 
   /** @inheritDoc */
@@ -30,7 +32,11 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
   }
 
   /** @inheritDoc */
-  isOk(): true {
+  isOk(): this is Ok<T, E>;
+  /** @inheritDoc */
+  isOk(): true;
+  /** @inheritDoc */
+  isOk(): boolean {
     return true;
   }
   /** @inheritDoc */
@@ -38,7 +44,11 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
     return fn(this.#value);
   }
   /** @inheritDoc */
-  isErr(): false {
+  isErr(): this is Ok<T, E> & Err<T, E>;
+  /** @inheritDoc */
+  isErr(): false;
+  /** @inheritDoc */
+  isErr(): boolean {
     return false;
   }
   /** @inheritDoc */
@@ -167,17 +177,17 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
   }
 
   /** @inheritDoc */
-  flatten<U, F>(this: OkImpl<Result<U, F>, E>): Result<U, E | F> {
-    return this.#value as Result<U, E | F>;
+  flatten<U, F>(this: Result<Result<U, F>, E>): Result<U, E | F> {
+    return this.unwrap() as Result<U, E | F>;
   }
 
   /** @inheritDoc */
-  transpose<U>(this: OkImpl<Option<U>, E>): Option<Result<U, E>> {
-    const option = this.#value as Option<U>;
+  transpose<U>(this: Result<Option<U>, E>): Option<Result<U, E>> {
+    const option = this.unwrap();
     if (option.isSome()) {
       return Some(Ok(option.unwrap()));
     } else {
-      return None();
+      return None<Result<U, E>>();
     }
   }
 

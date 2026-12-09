@@ -5,6 +5,24 @@
  * @returns The string representation of `val`.
  * @internal
  */
+/**
+ * Cross-entry identity brand for `Option` instances.
+ *
+ * A `require()` and an `import` of this package build **two distinct class
+ * identities**, so `instanceof` answers `false` for a value created by the
+ * other entry, and every public type guard / `match()` marker built on it
+ * silently misses. `Symbol.for` is drawn from the realm-wide registry, so both
+ * entries resolve the *same* symbol and the brand crosses the boundary.
+ *
+ * Installed with `Object.defineProperty` (non-enumerable) so a spread copy does
+ * not inherit it: `{...Some(1)}` is not an `Option`.
+ * @internal
+ */
+export const OPTION_BRAND: unique symbol = Symbol.for("rustify.option");
+
+/** Cross-entry identity brand for `Result`. See {@link OPTION_BRAND}. @internal */
+export const RESULT_BRAND: unique symbol = Symbol.for("rustify.result");
+
 export function toString(val: unknown): string {
   let value: string;
   try {

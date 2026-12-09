@@ -85,6 +85,33 @@
 
 ### Fixes
 
+- **The entry points now agree on identity.** `Option.isOption` and
+  `Result.isResult` used `instanceof` against the bundle's own classes, so a
+  `Some` created by `@ghaerdi/rustify/option` was invisible to the root entry —
+  and `match(value).with(Option.some, …)` fell through to `exhaustive()` at
+  runtime. Both guards now also accept a non-enumerable, realm-wide
+  `Symbol.for("rustify.option" | "rustify.result")` brand installed by the
+  constructor, so ESM and CJS entries (and their subpaths) recognise each other.
+  `{...Some(1)}` and duck-typed lookalikes stay rejected, and
+  `Object.keys`/`JSON.stringify`/`deepStrictEqual` are unchanged.
+- **The instance guards now narrow their receiver.** `Option.isSome()`,
+  `Option.isNone()`, `Result.isOk()` and `Result.isErr()` are type predicates,
+  so `if (result.isOk())` narrows to `Ok<T, E>` and the else branch to
+  `Err<T, E>`. The literal returns (`isOk(): true` on `Ok`) are unchanged, so
+  pattern matching and exhaustiveness accounting keep working.
+- **`filter` keeps a type predicate.** `Option.filter((v): v is S)` now returns
+  `Option<S>` instead of widening back to `Option<T>`.
+- **`flatten()` and `transpose()` infer from the receiver.**
+  `Some(Some(5)).flatten()` is `Option<number>`, `Some(Ok(5)).transpose()` is
+  `Result<Option<number>, never>`, and `Result<Option<T>, E>.transpose()` no
+  longer fails with `TS2684` on a widened union. A bare `None()` still infers
+  `unknown` — `None<never>()` is the explicit form.
+- **`Immutable<T>` preserves tuple positions, freezes readonly-array elements,
+  and keeps functions callable.** `Immutable<[string, number]>` is
+  `readonly [string, number]` (it used to collapse to
+  `readonly (string | number)[]`), `Immutable<readonly { a: string }[]>` is
+  deeply readonly rather than element-mutable, and a function type with declared
+  parameters stays callable instead of degrading to `{}`.
 - **`contains(NaN)` reported `false` for a value that does contain `NaN`.**
   `Some(NaN).contains(NaN)` and `Ok(NaN).contains(NaN)` compared with `===`,
   which is false for `NaN` against itself. Both now add an explicit `NaN` check,

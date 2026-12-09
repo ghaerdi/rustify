@@ -4,7 +4,7 @@
  */
 
 import type { Option } from "../option/index.ts";
-import type { Result } from "./result.ts";
+import type { Err, Ok, Result } from "./result.ts";
 
 /**
  * Interface defining the structure for the pattern matching handlers used by the `match` method.
@@ -37,7 +37,7 @@ export interface ResultMatcher<T, E, U, V> {
 export interface BaseResult<T, E>
   extends Iterable<T extends Iterable<infer U> ? U : never> {
   /**
-   * Checks if the result is Ok.
+   * Checks if the result is Ok, narrowing the receiver to `Ok<T, E>`.
    * @returns True if the result is Ok, false otherwise.
    * @example
    * ```typescript
@@ -45,6 +45,7 @@ export interface BaseResult<T, E>
    * Err("error").isOk(); // false
    * ```
    */
+  isOk(): this is Ok<T, E>;
   isOk(): boolean;
 
   /**
@@ -61,7 +62,7 @@ export interface BaseResult<T, E>
   isOkAnd(fn: (value: T) => boolean): boolean;
 
   /**
-   * Checks if the result is Err.
+   * Checks if the result is Err, narrowing the receiver to `Err<T, E>`.
    * @returns True if the result is Err, false otherwise.
    * @example
    * ```typescript
@@ -69,6 +70,7 @@ export interface BaseResult<T, E>
    * Ok(5).isErr(); // false
    * ```
    */
+  isErr(): this is Err<T, E>;
   isErr(): boolean;
 
   /**

@@ -2,8 +2,9 @@ import type { BaseResult, ResultMatcher } from "./types.ts";
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
 import { Err } from "./result.ts";
+import type { Ok } from "./result.ts";
 import type { Result } from "./result.ts";
-import { toString } from "../utils.ts";
+import { RESULT_BRAND, toString } from "../utils.ts";
 
 /**
  * @internal
@@ -22,6 +23,7 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
       return new ErrImpl(value);
     }
     this.#value = value;
+    Object.defineProperty(this, RESULT_BRAND, { value: true });
   }
 
   /** @inheritDoc */
@@ -35,7 +37,11 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
   }
 
   /** @inheritDoc */
-  isOk(): false {
+  isOk(): this is Err<T, E> & Ok<T, E>;
+  /** @inheritDoc */
+  isOk(): false;
+  /** @inheritDoc */
+  isOk(): boolean {
     return false;
   }
   /** @inheritDoc */
@@ -43,7 +49,11 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
     return false;
   }
   /** @inheritDoc */
-  isErr(): true {
+  isErr(): this is Err<T, E>;
+  /** @inheritDoc */
+  isErr(): true;
+  /** @inheritDoc */
+  isErr(): boolean {
     return true;
   }
   /** @inheritDoc */
@@ -166,13 +176,13 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
   }
 
   /** @inheritDoc */
-  flatten<U, F>(): Result<U, E | F> {
+  flatten<U, F>(this: Result<Result<U, F>, E>): Result<U, E | F> {
     return this as unknown as Result<U, E | F>;
   }
 
   /** @inheritDoc */
-  transpose<U>(): Option<Result<U, E>> {
-    return Some(Err(this.#value));
+  transpose<U>(this: Result<Option<U>, E>): Option<Result<U, E>> {
+    return Some(Err(this.unwrapErr()));
   }
 
   /** @inheritDoc */

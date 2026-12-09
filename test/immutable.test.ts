@@ -345,17 +345,18 @@ describe("Mutable", () => {
     assertType<IsExact<Result, MutableUser>>(true);
   });
 
-  test("tuple becomes mutable array (tuple structure not preserved)", () => {
+  test("tuple keeps its positions through Immutable and Mutable", () => {
     type FrozenTuple = Immutable<[string, number, boolean]>;
-    // Immutable converts tuples to ReadonlyArray, so Mutable returns a plain array
-    const tuple: Mutable<FrozenTuple> = ["hello", 42, true];
+    assertType<IsExact<FrozenTuple, readonly [string, number, boolean]>>(true);
 
-    assertType<IsExact<typeof tuple, (string | number | boolean)[]>>(true);
+    const tuple: Mutable<FrozenTuple> = ["hello", 42, true];
+    assertType<IsExact<typeof tuple, [string, number, boolean]>>(true);
 
     tuple[0] = "world"; // should compile
     tuple[1] = 100; // should compile
     tuple[2] = false; // should compile
-    tuple.push("extra"); // should compile (no longer a tuple)
+    // @ts-expect-error — slot 1 holds a number
+    tuple[1] = "not a number";
   });
 
   test("complex nested structure with all collection types", () => {
