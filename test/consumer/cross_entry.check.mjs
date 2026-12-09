@@ -20,9 +20,9 @@
  *     guard accept objects that have no payload — this is the assertion that
  *     reddens when someone "simplifies" it that way.
  *
- * Not discovered by `deno test`: it needs `npm/`, which only exists after
- * `deno task build:npm`, and a clean clone must not fail the documented gate for
- * a missing artifact. Run it with `deno task test:artifact`.
+ * Not discovered by `bun test`: it needs `npm/`, which only exists after
+ * `bun run build`, and a clean clone must not fail the documented gate for a
+ * missing artifact. Run it with `bun run test:artifact`.
  *
  * `RUSTIFY_ARTIFACT` overrides the artifact root (a directory containing `esm/`
  * and `script/`), so the same file can be pointed at a tarball or at another
@@ -30,14 +30,15 @@
  *
  * @module
  */
-import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import assert from "node:assert/strict";
 
-const root = process.env.RUSTIFY_ARTIFACT ??
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root =
+  process.env.RUSTIFY_ARTIFACT ??
   fileURLToPath(new URL("../../npm/", import.meta.url));
 
 if (
@@ -45,7 +46,7 @@ if (
   !existsSync(join(root, "script/index.js"))
 ) {
   throw new Error(
-    `no built artifact at ${root} — run \`deno task build:npm\` first ` +
+    `no built artifact at ${root} — run \`bun run build\` first ` +
       `(the check must not pass on a missing artifact)`,
   );
 }
@@ -76,29 +77,23 @@ check("the two entries are distinct class objects", () => {
 });
 
 // ── 1. guards accept a value from the other entry ───────────────────────────
-check(
-  "esm.Result.isResult(cjs.Ok(1))",
-  () => assert.equal(esm.Result.isResult(cjs.Ok(1)), true),
+check("esm.Result.isResult(cjs.Ok(1))", () =>
+  assert.equal(esm.Result.isResult(cjs.Ok(1)), true),
 );
-check(
-  "cjs.Result.isResult(esm.Err('e'))",
-  () => assert.equal(cjs.Result.isResult(esm.Err("e")), true),
+check("cjs.Result.isResult(esm.Err('e'))", () =>
+  assert.equal(cjs.Result.isResult(esm.Err("e")), true),
 );
-check(
-  "esm.Option.isOption(cjs.Some(1))",
-  () => assert.equal(esm.Option.isOption(cjs.Some(1)), true),
+check("esm.Option.isOption(cjs.Some(1))", () =>
+  assert.equal(esm.Option.isOption(cjs.Some(1)), true),
 );
-check(
-  "cjs.Option.isOption(esm.None())",
-  () => assert.equal(cjs.Option.isOption(esm.None()), true),
+check("cjs.Option.isOption(esm.None())", () =>
+  assert.equal(cjs.Option.isOption(esm.None()), true),
 );
-check(
-  "esm.Result.isOk(cjs.Ok(1))",
-  () => assert.equal(esm.Result.isOk(cjs.Ok(1)), true),
+check("esm.Result.isOk(cjs.Ok(1))", () =>
+  assert.equal(esm.Result.isOk(cjs.Ok(1)), true),
 );
-check(
-  "cjs.Option.isNone(esm.None())",
-  () => assert.equal(cjs.Option.isNone(esm.None()), true),
+check("cjs.Option.isNone(esm.None())", () =>
+  assert.equal(cjs.Option.isNone(esm.None()), true),
 );
 
 // ── 2. the four match markers accept a value from the other entry ───────────
@@ -177,40 +172,77 @@ for (const [label, marcher, _maker, makeValue, makePattern] of both) {
 // A spread copy carries every enumerable own property of the instance. If the
 // brand were a class field it would be copied and the guard would accept an
 // object with no payload; `Object.defineProperty` keeps it off the copy.
-check(
-  "isResult rejects a spread copy of an Ok",
-  () => assert.equal(esm.Result.isResult({ ...cjs.Ok(1) }), false),
+check("isResult rejects a spread copy of an Ok", () =>
+  assert.equal(esm.Result.isResult({ ...cjs.Ok(1) }), false),
 );
-check(
-  "isResult rejects a spread copy of an Err",
-  () => assert.equal(cjs.Result.isResult({ ...esm.Err("e") }), false),
+check("isResult rejects a spread copy of an Err", () =>
+  assert.equal(cjs.Result.isResult({ ...esm.Err("e") }), false),
 );
-check(
-  "isOption rejects a spread copy of a Some",
-  () => assert.equal(esm.Option.isOption({ ...cjs.Some(1) }), false),
+check("isOption rejects a spread copy of a Some", () =>
+  assert.equal(esm.Option.isOption({ ...cjs.Some(1) }), false),
 );
-check(
-  "isOption rejects a spread copy of a None",
-  () => assert.equal(cjs.Option.isOption({ ...esm.None() }), false),
+check("isOption rejects a spread copy of a None", () =>
+  assert.equal(cjs.Option.isOption({ ...esm.None() }), false),
 );
-check(
-  "isResult rejects a duck-typed {isOk}",
-  () => assert.equal(esm.Result.isResult({ isOk: () => true }), false),
+check("isResult rejects a duck-typed {isOk}", () =>
+  assert.equal(esm.Result.isResult({ isOk: () => true }), false),
 );
-check(
-  "isOption rejects a duck-typed {isSome}",
-  () => assert.equal(cjs.Option.isOption({ isSome: () => true }), false),
+check("isOption rejects a duck-typed {isSome}", () =>
+  assert.equal(cjs.Option.isOption({ isSome: () => true }), false),
 );
 
 // ── 4. the instances keep their own shape (no enumerable brand leakage) ─────
-check(
-  "Ok(1) has no enumerable own keys",
-  () => assert.deepEqual(Object.keys(esm.Ok(1)), []),
+check("Ok(1) has no enumerable own keys", () =>
+  assert.deepEqual(Object.keys(esm.Ok(1)), []),
 );
-check(
-  "Some(1) has no enumerable own keys",
-  () => assert.deepEqual(Object.keys(cjs.Some(1)), []),
+check("Some(1) has no enumerable own keys", () =>
+  assert.deepEqual(Object.keys(cjs.Some(1)), []),
 );
+
+// ── 5. every exported subpath resolves in both formats ────────────────────
+// The manifest ships an `exports` map built from `package.json`, and the build
+// derives its entry points from the same map, so this asserts the two agree in
+// the thing that actually ships: a subpath advertised here must have both a
+// module file and a declaration beside it, in both trees.
+const distPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+for (const [subpath, targets] of Object.entries(distPkg.exports)) {
+  check(`export ${subpath} has module + declaration in both trees`, () => {
+    for (const target of [targets.import, targets.require]) {
+      const file = join(root, target);
+      assert.ok(existsSync(file), `missing ${target}`);
+      const declaration = file.replace(/\.js$/, ".d.ts");
+      assert.ok(
+        existsSync(declaration),
+        `missing ${declaration.slice(root.length)}`,
+      );
+    }
+  });
+}
+
+// ── 6. no shipped file points at a source file ───────────────────────────--
+// `tsc` rewrites `.ts` specifiers to `.js` in the JavaScript it emits but not in
+// the `.d.ts` files; the build rewrites those itself. A `.ts` specifier surviving
+// into the tarball names a file the package does not ship, and consumers get
+// `Cannot find module` from their own type check.
+for (const tree of ["esm", "script"]) {
+  check(`${tree}/ declarations reference no .ts specifier`, () => {
+    const offenders = [];
+    const walk = (dir) => {
+      for (const item of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, item.name);
+        if (item.isDirectory()) walk(path);
+        else if (
+          item.name.endsWith(".d.ts") &&
+          /from\s+"\.\.?\/.*\.ts"/.test(readFileSync(path, "utf8"))
+        ) {
+          offenders.push(path.slice(root.length));
+        }
+      }
+    };
+    walk(join(root, tree));
+    assert.deepEqual(offenders, []);
+  });
+}
 
 console.log(
   `\ncross-entry: ${checks} ok, ${failures.length} failed (artifact: ${root})`,
