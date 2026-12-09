@@ -153,21 +153,40 @@
 
 - Sub-pattern coverage: runtime tests for `Result.ok(sub)` / `Result.err(sub)` /
   `Option.some(sub)` (case order, `matches()`, `P.*` guards, subset matching,
-  misspelled discriminants) plus 28 compile-time cases under `test/types/` and
-  an executable test that runs the README examples and asserts their declared
-  output.
+  misspelled discriminants) plus 28 sub-pattern compile-time cases under
+  `test/types/` and an executable test that runs the README examples and asserts
+  their declared output.
 - Closure hygiene: thrown errors from `map`, `mapErr`, `andThen`, `orElse`,
   `inspect` and `inspectErr` propagate unchanged; `Result.iter` stays lazy;
   `intoOk` / `intoErr` narrow at the type level. `contains(NaN)` is covered on
   both `Some` and `Ok`, and fails against the pre-fix code.
-- Coverage-gap suite (79 tests): mutating `Option` methods (`take`, `takeIf`,
-  `insert`, `replace`, `getOrInsert*`), special values (`NaN`, `Symbol`,
-  `BigInt`, `-0`), `cloned()` fallbacks, empty `traverse`/`all` inputs and
-  nested `P.*` combinators. Line coverage 97.3% → 98.7%, functions 93.7% →
-  94.8%.
+- Coverage-gap suite (79 suites, 207 tests): mutating `Option` methods (`take`,
+  `takeIf`, `insert`, `replace`, `getOrInsert*`), special values (`NaN`,
+  `Symbol`, `BigInt`, `-0`), `cloned()` fallbacks, empty `traverse`/`all` inputs
+  and nested `P.*` combinators. Line coverage 97.3% → 98.8%, functions 93.7% →
+  95.3%.
 
 ### Infrastructure
 
+- **The release path verifies the tagged tree before publishing.** `ci.yml` only
+  runs on push and pull request to `main`, so nothing checked the exact commit
+  being released, and the two publish jobs run in parallel — a tree that failed
+  `deno test` could still have landed a JSR version that the npm job then failed
+  on, immutably. A `verify` job now runs `deno task check`, `deno task test` and
+  `deno task test:artifact` against the tag, and both publish jobs
+  `needs: verify`.
+- **The JSR tarball is an allowlist.** `publish.exclude` was a blocklist, so the
+  tarball had been shipping `.github/workflows/**`, `.agents/skills/**`,
+  `devenv.*` and `AGENTS.md` since 2.3.0 — 2.3.0's manifest lists 20 of its 38
+  files outside `src/`. `publish.include` now names `src/` plus the six root
+  files, so a new root file cannot reach a registry without someone deciding it
+  should. `test/publish_set.test.ts` asserts the exact 24-path dry-run set — the
+  dry-run output rather than `deno.json`, because a config that agrees with
+  itself cannot fail.
+- **CI runs the documented task, not a hand-copied equivalent.**
+  `deno task test` carries `--allow-run=deno` for the tarball assertion in
+  `test/publish_set.test.ts`, so a bare `deno test` fails it with `NotCapable`;
+  `ci.yml` and the `verify` job now call `deno task test`.
 - `.worktrees/` — per-task checkouts used by the kanban board — is excluded from
   the Deno module graph and from git. `deno test` no longer type-checks stale
   copies of `src/`, and `deno publish --dry-run` stopped listing 153 worktree
