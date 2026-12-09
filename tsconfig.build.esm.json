@@ -1,0 +1,21 @@
+{
+  // ESM half of the npm artifact (`npm/esm`). Emits per-file JS + `.d.ts`;
+  // `scripts/build_npm.ts` then bundles each public entry over the top.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "noEmitOnError": true,
+    "outDir": "npm/esm",
+    "rootDir": "src",
+    "module": "ESNext",
+    // Source imports say `./x.ts`; the emitted JS must say `./x.js`. This flag
+    // only rewrites the JavaScript — it leaves `.d.ts` specifiers alone, so
+    // `scripts/build_npm.ts` rewrites those in a second pass.
+    "rewriteRelativeImportExtensions": true,
+    // `src/` uses no runtime-specific globals, so the artifact does not need
+    // Bun's ambient types.
+    "types": []
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,17 @@
+{
+  // CommonJS half of the npm artifact (`npm/script`), for `require()`
+  // consumers. Same sources as the ESM pass, different module format.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "noEmitOnError": true,
+    "outDir": "npm/script",
+    "rootDir": "src",
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "rewriteRelativeImportExtensions": true,
+    "types": []
+  },
+  "include": ["src"]
+}

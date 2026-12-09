@@ -188,12 +188,12 @@ devenv.local.yaml
 # pre-commit
 .pre-commit-config.yaml
 
-# dnt npm build output
+# dnt npm build output (scripts/build_npm.ts)
 npm/
 
 # wiki
 wiki
 
 # kanban task worktrees (local scaffolding — each holds a full src/ copy that
-# deno test and deno publish --dry-run otherwise walk into)
+# bun test and bun run build otherwise walk into)
 .worktrees/

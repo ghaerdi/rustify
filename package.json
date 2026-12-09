@@ -1,7 +1,6 @@
 {
   "name": "@ghaerdi/rustify",
   "version": "2.4.0-beta.1",
-
   "description": "Rust-style algebraic types for TypeScript: Option (Some/None) and Result (Ok/Err) with functional combinators and pattern matching for safe error handling and null management.",
   "type": "module",
   "private": false,
@@ -29,10 +28,45 @@
   ],
   "author": "ghaerdi",
   "license": "MIT",
+  "exports": {
+    ".": {
+      "import": "./esm/index.js",
+      "require": "./script/index.js"
+    },
+    "./option": {
+      "import": "./esm/option/index.js",
+      "require": "./script/option/index.js"
+    },
+    "./result": {
+      "import": "./esm/result/index.js",
+      "require": "./script/result/index.js"
+    },
+    "./match": {
+      "import": "./esm/match/index.js",
+      "require": "./script/match/index.js"
+    },
+    "./immutable": {
+      "import": "./esm/immutable/index.js",
+      "require": "./script/immutable/index.js"
+    }
+  },
   "scripts": {
-    "check": "deno task check",
-    "test": "deno test",
-    "build": "deno task build:npm",
-    "prepublishOnly": "deno task check && deno test && deno task build:npm"
+    "check": "tsc -p tsconfig.json",
+    "test": "bun test",
+    "build": "bun run scripts/build_npm.ts",
+    "test:artifact": "bun run build && node test/consumer/cross_entry.check.mjs",
+    "jsr:check": "jsr publish --dry-run --allow-dirty",
+    "jsr:publish": "jsr publish",
+    "fmt": "biome format --write .",
+    "fmt:check": "biome format .",
+    "lint": "biome lint .",
+    "prepublishOnly": "bun run check && bun run lint && bun test && bun run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2",
+    "@types/bun": "^1.4.5",
+    "esbuild": "^0.28",
+    "jsr": "^0.16.1",
+    "typescript": "^5"
   }
 }
