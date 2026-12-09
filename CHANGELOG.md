@@ -1,5 +1,60 @@
 # Changelog
 
+## Unreleased
+
+### Toolchain
+
+- **The repository is migrated from Deno to Bun.** Bun is now the runtime, the
+  test runner, the script runner and the package manager. Nothing in `src/`
+  changed behaviour: the sources were already runtime-agnostic TypeScript, and
+  the published artifact still supports Node (`import` **and** `require`,
+  `engines.node >= 18`).
+
+  | Concern            | Before                          | After                                        |
+  | ------------------ | ------------------------------- | -------------------------------------------- |
+  | Config             | `deno.json`, `deno.lock`        | `jsr.json`, `package.json`, `bun.lock`, `tsconfig.json` |
+  | Type check         | `deno check src/ test/`         | `bun run check` (`tsc -p tsconfig.json`)     |
+  | Tests              | `deno test` (`@std/testing`)    | `bun run test` (`bun:test`)                  |
+  | Format / lint      | `deno fmt`, `deno lint`         | `bun run fmt`, `bun run lint` (Biome)        |
+  | npm artifact       | `@deno/dnt` + esbuild           | `scripts/build_npm.ts` (`tsc` + esbuild)     |
+  | JSR publish        | `deno publish`                  | `jsr publish` (`jsr` CLI, a dev dependency)  |
+
+  The npm build is now repo code rather than a third-party compiler wrapper: it
+  derives its entry points from the `exports` map in `package.json` and emits ESM
+  (`esm/`), CommonJS (`script/`) and declarations for both. The ESM entries are
+  still bundled into one self-contained file each for webpack/Next.js SSR
+  compatibility, and the per-file ESM modules the bundles inline are still
+  pruned.
+- **JSR publishing continues, without Deno.** The JSR surface moved from
+  `deno.json` into its own `jsr.json` (source paths and the `publish.include`
+  allowlist), and publishing now runs through the `jsr` CLI — a dev dependency,
+  so `bun run jsr:publish` and `jsr publish --dry-run` need no Deno install. The
+  publish workflow still publishes both registries from a released tag, in
+  parallel, behind the same `verify` gate.
+- **The published tarball is slightly slimmer**, with no change to its public
+  surface: `esm/utils.js` (unreferenced once the entries are bundled) is no
+  longer shipped, and the declarations now reference `./x.js` instead of
+  `./x.ts` — the source `.ts` specifiers were never resolvable by a consumer's
+  type check.
+- The internal value renderer in `src/utils.ts` is renamed `toString` →
+  `renderValue`. It is `@internal` and not part of the exported API; the rename
+  keeps Biome's `noShadowRestrictedNames` rule enabled. No `import` or method
+  in the public API is affected.
+
+### Tests
+
+- The suite runs on `bun:test` (647 tests). `@std/testing/bdd`,
+  `@std/expect`, `@std/testing/mock` and `@std/testing/types` are replaced by
+  `describe`/`test`/`expect`/`mock` from `bun:test` and two local helpers in
+  `test/support/` (`assertType`/`IsExact`, and the `*.md` import declaration).
+- `test/publish_set.test.ts` now drives the `jsr` CLI instead of `deno publish`
+  and asserts the same exact publish set; `test/package_exports.test.ts` guards
+  **both** export maps — `jsr.json` and `package.json` must list the same
+  subpaths, point at the same source files, and carry the same version.
+- `test/consumer/cross_entry.check.mjs` (`bun run test:artifact`) additionally
+  asserts that every exported subpath ships a module **and** a declaration in
+  both trees, and that no declaration references a `.ts` file.
+
 ## 2.4.0-beta.1
 
 ### New Features

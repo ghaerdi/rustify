@@ -6,18 +6,22 @@ Guidance for AI coding agents working in this repository.
 
 rustify — a TypeScript monad library inspired by Rust: `Result`, `Option`, and
 `match()` for safe error handling and null management. Zero runtime
-dependencies. Dual-published to npm (`@ghaerdi/rustify`) and JSR
-(`@ghaerdi/rustify`). Runtime: Deno (no Node, no Bun).
+dependencies. Dual-published to npm (`@ghaerdi/rustify`, compiled artifact) and
+JSR (`@ghaerdi/rustify`, TypeScript source). Runtime: Bun (no Deno); the
+published npm artifact stays Node-compatible (ESM + CommonJS,
+`engines.node >= 18`).
 
 ## Commands
 
-- `deno task check` — type-check all source and tests (`deno check src/ test/`)
-- `deno test` — run the full test suite
-- `deno fmt --check` / `deno fmt` — format check / format
-- `deno lint` — lint
-- `deno publish --dry-run` — verify publishability (JSR + npm via package.json)
+- `bun run check` — type-check all source and tests (`tsc -p tsconfig.json`)
+- `bun run test` — run the full test suite (`bun test`)
+- `bun run fmt` / `bun run fmt:check` — format / format check (Biome)
+- `bun run lint` — lint (Biome)
+- `bun run build` — build the npm artifact (`npm/`) with `tsc` + esbuild
+- `bun run jsr:check` / `bun run jsr:publish` — JSR dry-run / publish (`jsr`
+  CLI, not Deno)
 
-No install step needed — tests and checks run natively under Deno.
+`bun install` installs the dev dependencies from `bun.lock` into `node_modules/`.
 
 ## Layout
 
@@ -43,10 +47,8 @@ test/
   implementations; `@example` on user-facing methods; `@module` on entrypoints.
 - No `as any` anywhere in `src/`.
 - All relative imports use explicit `.ts` extensions.
-- Tests: `describe`/`test` from `@std/testing/bdd`, `expect` from
-  `@std/expect`, `spy`/`assertSpyCalls`/`assertSpyCall` from
-  `@std/testing/mock`. Do NOT use `@std/expect` mock matchers — they are
-  incompatible with std spies.
+- Tests: `describe`/`test`/`expect`/`mock` from `bun:test`; compile-time
+  assertions use `test/support/assert_type.ts`.
 
 ## Release
 

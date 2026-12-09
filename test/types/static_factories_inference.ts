@@ -5,10 +5,10 @@
  * what the factory methods infer. That left the whole static surface with zero
  * compile-time assertions while having runtime coverage, so an inference
  * regression (a widened `E`, a collapsed tuple, a dropped `NonNullable`) shipped
- * with a green suite and a green `deno check` — nothing was asserting the type.
+ * with a green suite and a green `bun run check` — nothing was asserting the type.
  *
  * `Eq` is invariant, so these reject `any` and a wider union on either side,
- * not just a mismatch. Checked by `deno task check` (`deno check src/ test/`);
+ * not just a mismatch. Checked by `bun run check` (`tsc -p tsconfig.json`);
  * this file has no runtime component.
  *
  * Non-vacuity: widening `Option.fromNullable`'s return to `Option<T | null>`, or
@@ -31,8 +31,10 @@ import {
  * Invariant type equality: `Eq<A, B>` is `true` only when `A` and `B` are
  * interchangeable, which `any` on either side is not.
  */
-type Eq<A, B> = (<T>() => T extends A ? 1 : 2) extends
-  (<T>() => T extends B ? 1 : 2) ? true : false;
+type Eq<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
 
 // ─── Option statics ──────────────────────────────────────────────────────────
 
@@ -142,9 +144,11 @@ export const all_mixed_error: Eq<
 > = true;
 
 /** `traverse` returns an array and carries the mapped error type. */
-const traversedResult = ResultNS.traverse(
-  ["1"],
-  (s) => ResultNS.from(() => Number(s), (e) => String(e)),
+const traversedResult = ResultNS.traverse(["1"], (s) =>
+  ResultNS.from(
+    () => Number(s),
+    (e) => String(e),
+  ),
 );
 export const traverse_result: Eq<
   typeof traversedResult,

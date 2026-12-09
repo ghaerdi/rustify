@@ -36,8 +36,8 @@ functional programming patterns for safer code. This allows you to:
 
 ## Installation
 
-You can install `rustify` using your favorite package manager or directly from
-jsr.
+You can install `rustify` using your favorite package manager, or directly from
+JSR.
 
 **npm:**
 
@@ -45,7 +45,7 @@ jsr.
 npm install @ghaerdi/rustify
 ```
 
-**jsr:**
+**JSR** (publishes the TypeScript source):
 
 ```bash
 npx jsr add @ghaerdi/rustify
@@ -219,37 +219,43 @@ Full API reference, `match()` guide, and worked examples live in the
 
 ## Development
 
-This project uses Deno (>= 2.x). No install step is required for tests or checks
-— dependencies are resolved from JSR via the lockfile. The npm build
-(`deno task build:npm`) pulls `esbuild` from npm, auto-installed via
-`"nodeModulesDir": "auto"` in `deno.json`.
+This project uses Bun (>= 1.2) for the runtime, the test runner, the scripts and
+the package manager. Run `bun install` once to install the dev dependencies from
+`bun.lock`, then:
 
 - **Dev Environment (optional):** a `devenv` shell (`devenv.nix`) with git-hooks
   is available — `devenv test` validates the environment (hooks + type check),
   `devenv shell` enters it.
 
-- **Formatting:**
+- **Formatting** (Biome):
 
   ```bash
-  deno fmt
+  bun run fmt        # rewrite
+  bun run fmt:check  # verify, as CI does
   ```
 
 - **Linting:**
 
   ```bash
-  deno lint
+  bun run lint
   ```
 
 - **Type Checking:**
 
   ```bash
-  deno task check
+  bun run check
   ```
 
 - **Run Tests:**
 
   ```bash
-  deno test
+  bun run test
+  ```
+
+- **Build the npm artifact** (`npm/`):
+
+  ```bash
+  bun run build
   ```
 
 ## Contributing

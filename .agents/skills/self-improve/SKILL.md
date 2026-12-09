@@ -1,6 +1,6 @@
 ---
 name: "self-improve"
-description: "Keep this repo's documentation in sync with the code and capture reusable patterns from each working session. Trigger whenever the user asks to update documentation, improve docs, run self-improve, 'learn from this session', sync or create README.md / AGENTS.md, fix or add JSDoc, or save a working pattern as a skill. Also trigger proactively at the end of any session that produced meaningful changes (API additions, refactors, migrations, convention shifts, user corrections) and when existing docs or skills reference stale tooling (e.g. 'bun' or 'jsr.json' after the Deno migration). Do NOT wait for the user to spell out 'self-improve' — if docs are out of date with the code you just changed, this skill applies."
+description: "Keep this repo's documentation in sync with the code and capture reusable patterns from each working session. Trigger whenever the user asks to update documentation, improve docs, run self-improve, 'learn from this session', sync or create README.md / AGENTS.md, fix or add JSDoc, or save a working pattern as a skill. Also trigger proactively at the end of any session that produced meaningful changes (API additions, refactors, migrations, convention shifts, user corrections) and when existing docs or skills reference stale tooling (e.g. 'deno test' or 'jsr.json' after the Deno→Bun migration). Do NOT wait for the user to spell out 'self-improve' — if docs are out of date with the code you just changed, this skill applies."
 version: 3
 created: "2026-08-12"
 updated: "2026-08-12"
@@ -89,8 +89,8 @@ Do not sweep the whole repo.
   entrypoints (`src/index.ts`, `src/<mod>/index.ts`).
 - Fix JSDoc that is now *wrong* (changed behavior, renamed params) before
   adding new blocks.
-- Full-coverage sweeps are a separate concern — that is the `jsr-doc-coverage`
-  skill's job, not this one.
+- Full-coverage sweeps are a separate concern — that is the
+  documentation-coverage job, not this one.
 
 ### 4. Create or update skills (`.agents/skills/<name>/SKILL.md`)
 
@@ -102,9 +102,9 @@ The skill surface for this repo lives in `.agents/skills/`, versioned in git.
   If the session's procedure would have saved you an hour at the start, write
   it down. Do NOT create skills for one-off tasks.
 - **Update** existing skills when they drift from reality. Example: after the
-  Bun→Deno migration, `monad-module-conventions` still said `bun run check`,
-  `require()` lazy imports, and `jsr.json` — all false. When you see a stale
-  reference in any skill, fix it.
+  Deno→Bun migration, `monad-module-conventions` still said `deno task check`,
+  `@std/testing` imports, and `deno.json` exports — all false. When you see a
+  stale reference in any skill, fix it.
 - All project skills live in this directory — there is no second copy to
   reconcile elsewhere (the Pi projects-memory copies were moved here).
 - Skill format — follow the existing frontmatter shape:
@@ -141,30 +141,29 @@ When the session changed a pattern, update both. Current baseline:
 
 - Module layout `src/<mod>/`: `types.ts` (internal interfaces), one file per
   variant (`some.ts`/`none.ts`, `ok.ts`/`err.ts`), public module file,
-  `index.ts` (module doc + `export *` barrel re-exports only — named re-exports break JSR doc coverage, see monad-module-conventions).
+  `index.ts` (module doc + `export *` barrel re-exports only — named re-exports
+  hide docs, see monad-module-conventions).
 - Strategy pattern for mutating types (Option); plain immutable variants for
   Result. No impl wrapper without a mutating-methods reason.
 - Public interface + namespace-merged statics + factory functions + variant
   type aliases.
 - No `as any` anywhere in `src/`.
 - All relative imports use explicit `.ts` extensions.
-- Tests: `test/<mod>.test.ts`, `describe`/`test` from `@std/testing/bdd`,
-  `expect` from `@std/expect`, `spy`/`assertSpyCalls`/`assertSpyCall` from
-  `@std/testing/mock` (NOT `@std/expect` mock matchers — they are incompatible
-  with std spies).
-- Commands: `deno task check`, `deno test`, `deno fmt --check`, `deno lint`,
-  `deno publish --dry-run`.
+- Tests: `test/<mod>.test.ts`, `describe`/`test`/`expect`/`mock` from
+  `bun:test`; compile-time assertions via `test/support/assert_type.ts`.
+- Commands: `bun run check`, `bun run test`, `bun run fmt:check`, `bun run lint`,
+  `bun run build`, `bun run jsr:check`.
 
 ## Verification
 
 Before declaring done:
 
-1. `deno fmt --check`, `deno lint`, `deno task check`, `deno test` — all green
-   (docs can break type-checking via imports/examples).
+1. `bun run fmt:check`, `bun run lint`, `bun run check`, `bun run test` — all
+   green (docs can break type-checking via imports/examples).
 2. `git diff` reviewed — only intended doc changes, no unrelated churn.
-3. No stale tooling references in what you touched: grep for `bun`, `jsr.json`,
-   `require(` (CJS) in README.md, AGENTS.md, and `.agents/skills/`; fix hits
-   that describe the current toolchain.
+3. No stale tooling references in what you touched: grep for `deno`, `jsr`,
+   `dnt`, `@std/` in README.md, AGENTS.md, and `.agents/skills/`; fix hits that
+   describe the current toolchain.
 4. Every skill file you created or edited has valid frontmatter (name,
    description, version, created/updated) and the four standard sections.
 5. README examples still match test behavior.
@@ -173,9 +172,9 @@ Before declaring done:
 
 - **Don't rewrite what's still true.** Touch only the surfaces the session
   changed. A full README rewrite on every session is noise and erodes trust.
-- **Stale references poison docs.** A README that says `bun test` after the
-  Deno migration is actively harmful — it is the first thing a new agent tries.
-  When you see stale tooling anywhere in docs or skills, fix it.
+- **Stale references poison docs.** A README that says `deno test` after the
+  Deno→Bun migration is actively harmful — it is the first thing a new agent
+  tries. When you see stale tooling anywhere in docs or skills, fix it.
 - **Don't edit CHANGELOG.md here.** Release notes/changelog are the
   release-workflow skill's job. This skill owns README, AGENTS, JSDoc, and
   skills only.

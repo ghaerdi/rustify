@@ -2,7 +2,7 @@
  * G5 regression guard: the DX signatures fixed before 2.4.0-beta.1's first
  * publish.
  *
- * Groups 1–9 fail against `560472a` — measured, not assumed: `deno check` on a
+ * Groups 1–9 fail against `560472a` — measured, not assumed: `bun run check` on a
  * worktree of that commit reports 9 errors at the guards, the `Eq` pins, the
  * `transpose` call and the frozen-callback call. They passed against the `dnt`
  * build of `560472a` too, because the instance guards returned `boolean` (so
@@ -29,12 +29,15 @@
  *
  * @module
  */
-import { None, Ok, Some } from "../../src/index.ts";
+
 import type { Immutable, Option, Result } from "../../src/index.ts";
+import { None, Ok, Some } from "../../src/index.ts";
 
 /** Invariant type equality: rejects `any` and wider unions on either side. */
-type Eq<A, B> = (<T>() => T extends A ? 1 : 2) extends
-  (<T>() => T extends B ? 1 : 2) ? true : false;
+type Eq<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
 
 // ── 1. `isSome` / `isNone` narrow their receiver ────────────────────────────
 export function labelOption(option: Option<number>): string {
@@ -66,8 +69,8 @@ export function labelResult(result: Result<number, string>): string {
 
 // ── 3. `filter` keeps a type predicate ──────────────────────────────────────
 declare const mixed: Option<string | number>;
-const strings = mixed.filter((value): value is string =>
-  typeof value === "string"
+const strings = mixed.filter(
+  (value): value is string => typeof value === "string",
 );
 export const filterKeepsPredicate: Eq<typeof strings, Option<string>> = true;
 
@@ -121,14 +124,22 @@ export const frozenConfigAssignable: FrozenConfig = {
 const bareNone = None();
 export const bareNoneInfersNever: Eq<typeof bareNone, Option<never>> = true;
 const andThenNone = Some(5).andThen(() => None());
-export const andThenNoneInfersNever: Eq<typeof andThenNone, Option<never>> =
-  true;
+export const andThenNoneInfersNever: Eq<
+  typeof andThenNone,
+  Option<never>
+> = true;
 const noneOrConcrete = None().or(Some(10));
-export const noneOrConcreteInfers: Eq<typeof noneOrConcrete, Option<number>> =
-  true;
+export const noneOrConcreteInfers: Eq<
+  typeof noneOrConcrete,
+  Option<number>
+> = true;
 const noneOrElseConcrete = None().orElse(() => Some(10));
-export const noneOrElseInfers: Eq<typeof noneOrElseConcrete, Option<number>> =
-  true;
+export const noneOrElseInfers: Eq<
+  typeof noneOrElseConcrete,
+  Option<number>
+> = true;
 const mixedOr = Some(1).or(Some("a"));
-export const orWidensToUnion: Eq<typeof mixedOr, Option<number | string>> =
-  true;
+export const orWidensToUnion: Eq<
+  typeof mixedOr,
+  Option<number | string>
+> = true;
