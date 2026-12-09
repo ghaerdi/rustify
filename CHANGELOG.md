@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0-beta.2
 
 ### Toolchain
 
@@ -10,14 +10,15 @@
   the published artifact still supports Node (`import` **and** `require`,
   `engines.node >= 18`).
 
-  | Concern            | Before                          | After                                        |
-  | ------------------ | ------------------------------- | -------------------------------------------- |
-  | Config             | `deno.json`, `deno.lock`        | `jsr.json`, `package.json`, `bun.lock`, `tsconfig.json` |
-  | Type check         | `deno check src/ test/`         | `bun run check` (`tsc -p tsconfig.json`)     |
-  | Tests              | `deno test` (`@std/testing`)    | `bun run test` (`bun:test`)                  |
-  | Format / lint      | `deno fmt`, `deno lint`         | `bun run fmt`, `bun run lint` (Biome)        |
-  | npm artifact       | `@deno/dnt` + esbuild           | `scripts/build_npm.ts` (`tsc` + esbuild)     |
-  | JSR publish        | `deno publish`                  | `jsr publish` (`jsr` CLI, a dev dependency)  |
+  | Concern       | Before                       | After                                     |
+  | ------------- | ---------------------------- | ----------------------------------------- |
+  | Config        | `deno.json`, `deno.lock`     | `package.json`, `bun.lock`, `tsconfig.*`  |
+  | JSR surface   | `deno.json` exports/publish  | `jsr.json`                                |
+  | Type check    | `deno check src/ test/`      | `bun run check` (`tsc`)                   |
+  | Tests         | `deno test` (`@std/testing`) | `bun run test` (`bun:test`)               |
+  | Format / lint | `deno fmt`, `deno lint`      | `bun run fmt`, `bun run lint` (Biome)     |
+  | npm artifact  | `@deno/dnt` + esbuild        | `tsc` + esbuild (`scripts/build_npm.ts`)  |
+  | JSR publish   | `deno publish`               | `jsr publish` (`jsr` CLI)                 |
 
   The npm build is now repo code rather than a third-party compiler wrapper: it
   derives its entry points from the `exports` map in `package.json` and emits ESM
@@ -31,6 +32,14 @@
   so `bun run jsr:publish` and `jsr publish --dry-run` need no Deno install. The
   publish workflow still publishes both registries from a released tag, in
   parallel, behind the same `verify` gate.
+- **CI builds the artifact on every change.** The npm artifact is produced by
+  repo code now, so `ci.yml` builds it and runs the entry-point check on every
+  push and pull request instead of leaving breakage to a release. Both workflows
+  run the toolchain out of `bun.lock`, so CI and a local `bun run check` agree.
+- **One repo-wide reformat.** Formatting moved from `deno fmt` to Biome, and 43
+  files were reflowed: import order, line wrapping of conditional types, call
+  arguments and object literals. Layout only — no expression, type or comment
+  in the library changed.
 - **The published tarball is slightly slimmer**, with no change to its public
   surface: `esm/utils.js` (unreferenced once the entries are bundled) is no
   longer shipped, and the declarations now reference `./x.js` instead of
@@ -43,7 +52,7 @@
 
 ### Tests
 
-- The suite runs on `bun:test` (647 tests). `@std/testing/bdd`,
+- The suite runs on `bun:test` (652 tests). `@std/testing/bdd`,
   `@std/expect`, `@std/testing/mock` and `@std/testing/types` are replaced by
   `describe`/`test`/`expect`/`mock` from `bun:test` and two local helpers in
   `test/support/` (`assertType`/`IsExact`, and the `*.md` import declaration).
