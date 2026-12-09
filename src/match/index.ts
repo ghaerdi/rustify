@@ -34,6 +34,6 @@
  */
 
 export * from "./match.ts";
-export * from "./patterns.ts";
 export * from "./matcher.ts";
+export * from "./patterns.ts";
 export * from "./types.ts";

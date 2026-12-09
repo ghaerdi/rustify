@@ -12,8 +12,9 @@
  *
  * @module
  */
-import { None, Option, Some } from "../../src/option/index.ts";
+
 import { match } from "../../src/match/index.ts";
+import { None, Option, Some } from "../../src/option/index.ts";
 
 type Payload = { status: "ready"; data: string } | { status: "pending" };
 

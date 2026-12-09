@@ -149,13 +149,15 @@ export function extractPattern<K extends PropertyKey, M>(
   test: (value: unknown) => boolean,
   sub?: unknown,
 ): RefinePattern<K, unknown, M> {
-  const pattern =
-    ((next: unknown) => extractPattern(key, test, next)) as unknown as
-      & RefinePattern<K, unknown, M>
-      & {
-        [PATTERN]: "extract";
-        extract: (value: unknown) => { ok: boolean; value?: unknown };
-      };
+  const pattern = ((next: unknown) =>
+    extractPattern(key, test, next)) as unknown as RefinePattern<
+    K,
+    unknown,
+    M
+  > & {
+    [PATTERN]: "extract";
+    extract: (value: unknown) => { ok: boolean; value?: unknown };
+  };
   return Object.assign(pattern, {
     [PATTERN]: "extract" as const,
     extract: (value: unknown) => {
@@ -191,9 +193,8 @@ function isMarker(pattern: unknown): pattern is Marker {
  * @internal
  */
 export function matchesPattern(pattern: unknown, value: unknown): MatchResult {
-  const hit = (
-    ok: boolean,
-  ): MatchResult => (ok ? { ok: true, value } : { ok: false });
+  const hit = (ok: boolean): MatchResult =>
+    ok ? { ok: true, value } : { ok: false };
 
   if (isMarker(pattern)) {
     switch (pattern[PATTERN]) {
@@ -217,8 +218,8 @@ export function matchesPattern(pattern: unknown, value: unknown): MatchResult {
         );
       case "union":
         return hit(
-          (pattern as UnionPattern).patterns.some((p) =>
-            matchesPattern(p, value).ok
+          (pattern as UnionPattern).patterns.some(
+            (p) => matchesPattern(p, value).ok,
           ),
         );
       case "guard":
@@ -268,11 +269,12 @@ export function matchesPattern(pattern: unknown, value: unknown): MatchResult {
     return hit(
       typeof value === "object" &&
         value !== null &&
-        Object.keys(pattern).every((key) =>
-          matchesPattern(
-            (pattern as Record<string, unknown>)[key],
-            (value as Record<string, unknown>)[key],
-          ).ok
+        Object.keys(pattern).every(
+          (key) =>
+            matchesPattern(
+              (pattern as Record<string, unknown>)[key],
+              (value as Record<string, unknown>)[key],
+            ).ok,
         ),
     );
   }

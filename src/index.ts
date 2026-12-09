@@ -27,7 +27,8 @@
  * parsed.map(n => n * 2).unwrap(); // 84
  * ```
  */
-export * from "./result/index.ts";
-export * from "./option/index.ts";
-export * from "./match/index.ts";
+
 export type { Immutable, Mutable } from "./immutable/index.ts";
+export * from "./match/index.ts";
+export * from "./option/index.ts";
+export * from "./result/index.ts";

@@ -1,5 +1,5 @@
-import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
 import { Err, Ok } from "../result/index.ts";
+import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
 
 /** @internal Strategy for the None variant. */
 export class NoneStrategy<T> implements BaseOptionStrategy<T> {

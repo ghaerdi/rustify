@@ -35,12 +35,17 @@ type KeepMutable =
  * // { readonly name: string; readonly tags: readonly string[] }
  * ```
  */
-export type Immutable<T> = T extends readonly unknown[] ? ImmutableArrayLike<T>
-  : T extends Map<infer K, infer V> ? ImmutableMap<K, V>
-  : T extends Set<infer Item> ? ImmutableSet<Item>
-  : T extends KeepMutable ? T
-  : T extends object ? ImmutableObject<T>
-  : T;
+export type Immutable<T> = T extends readonly unknown[]
+  ? ImmutableArrayLike<T>
+  : T extends Map<infer K, infer V>
+    ? ImmutableMap<K, V>
+    : T extends Set<infer Item>
+      ? ImmutableSet<Item>
+      : T extends KeepMutable
+        ? T
+        : T extends object
+          ? ImmutableObject<T>
+          : T;
 
 type ImmutableArrayLike<T extends readonly unknown[]> = {
   readonly [Key in keyof T]: Immutable<T[Key]>;
@@ -64,12 +69,17 @@ type ImmutableObject<T> = { readonly [Key in keyof T]: Immutable<T[Key]> };
  * // { name: string; tags: string[] }
  * ```
  */
-export type Mutable<T> = T extends readonly unknown[] ? MutableArrayLike<T>
-  : T extends ReadonlyMap<infer K, infer V> ? MutableMap<K, V>
-  : T extends ReadonlySet<infer Item> ? MutableSet<Item>
-  : T extends KeepMutable ? T
-  : T extends object ? MutableObject<T>
-  : T;
+export type Mutable<T> = T extends readonly unknown[]
+  ? MutableArrayLike<T>
+  : T extends ReadonlyMap<infer K, infer V>
+    ? MutableMap<K, V>
+    : T extends ReadonlySet<infer Item>
+      ? MutableSet<Item>
+      : T extends KeepMutable
+        ? T
+        : T extends object
+          ? MutableObject<T>
+          : T;
 
 type MutableArrayLike<T extends readonly unknown[]> = {
   -readonly [Key in keyof T]: Mutable<T[Key]>;

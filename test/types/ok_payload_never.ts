@@ -8,23 +8,25 @@
  *
  * @module
  */
-import { Result } from "../../src/result/index.ts";
+
 import { match } from "../../src/match/index.ts";
+import { Result } from "../../src/result/index.ts";
 
 /**
  * The exact `exhaustive()` diagnostic carried by a `Match`, or `never` when the
  * match is complete and the property is callable.
  */
-type Msg<T> = T extends { __nonExhaustive: infer M extends string } ? M
-  : never;
+type Msg<T> = T extends { __nonExhaustive: infer M extends string } ? M : never;
 
 /**
  * Invariant string equality. Rejects a wrong string, a wrong UNION of strings,
  * and — because `Eq` is invariant — `any` on either side, which a plain
  * assignment would accept.
  */
-type Eq<A, B> = (<T>() => T extends A ? 1 : 2) extends
-  (<T>() => T extends B ? 1 : 2) ? true : false;
+type Eq<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
 
 /**
  * The same case WITHOUT calling `.exhaustive()`. Reading the property is not
@@ -32,8 +34,7 @@ type Eq<A, B> = (<T>() => T extends A ? 1 : 2) extends
  * `@ts-expect-error` on the call would erase it into `any`.
  */
 const chain = (r: Result<never, string>) =>
-  match(r)
-    .with(Result.err, (e) => `failed ${e}`);
+  match(r).with(Result.err, (e) => `failed ${e}`);
 
 /**
  * The diagnostic this match must produce, pinned as an exact string.

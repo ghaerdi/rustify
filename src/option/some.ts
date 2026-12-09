@@ -1,6 +1,6 @@
-import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
-import { NoneStrategy } from "./none.ts";
 import { Err, Ok } from "../result/index.ts";
+import { NoneStrategy } from "./none.ts";
+import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
 
 /** @internal Strategy for the Some variant. */
 export class SomeStrategy<T> implements BaseOptionStrategy<T> {
@@ -126,7 +126,9 @@ export class SomeStrategy<T> implements BaseOptionStrategy<T> {
     return this;
   }
   contains(value: T): boolean {
-    return this.#value === value ||
-      (Number.isNaN(this.#value) && Number.isNaN(value));
+    return (
+      this.#value === value ||
+      (Number.isNaN(this.#value) && Number.isNaN(value))
+    );
   }
 }

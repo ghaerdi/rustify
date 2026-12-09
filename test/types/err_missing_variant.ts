@@ -11,8 +11,9 @@
  *
  * @module
  */
-import { Err, Ok, Result } from "../../src/result/index.ts";
+
 import { match } from "../../src/match/index.ts";
+import { Err, Ok, Result } from "../../src/result/index.ts";
 
 type AppError =
   | { kind: "not_found"; id: string }

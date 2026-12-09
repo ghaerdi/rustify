@@ -21,8 +21,9 @@
  *
  * @module
  */
-import { Ok, Result } from "../../src/result/index.ts";
+
 import { match } from "../../src/match/index.ts";
+import { Ok, Result } from "../../src/result/index.ts";
 
 type Payload =
   | { status: "ready"; data: string }

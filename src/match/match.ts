@@ -1,7 +1,7 @@
-import type { Pattern } from "./types.ts";
-import { MatchImpl } from "./matcher.ts";
 import type { Match } from "./matcher.ts";
+import { MatchImpl } from "./matcher.ts";
 import { matchesPattern } from "./patterns.ts";
+import type { Pattern } from "./types.ts";
 
 // ─── Public API ────────────────────────────────────────────────────────────
 

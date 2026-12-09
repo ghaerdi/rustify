@@ -47,11 +47,11 @@
  * @see {@link Err} to create a failure value
  */
 
-import { OkImpl } from "./ok.ts";
-import { ErrImpl } from "./err.ts";
 import { extractPattern } from "../match/patterns.ts";
-import { RESULT_BRAND } from "../utils.ts";
 import type { RefinePattern } from "../match/types.ts";
+import { RESULT_BRAND } from "../utils.ts";
+import { ErrImpl } from "./err.ts";
+import { OkImpl } from "./ok.ts";
 /**
  * Represents the successful case (`Ok`) of a {@link Result}.
  * Contains the successful value of type `T`.
@@ -385,9 +385,7 @@ export const Result: ResultTypeStatics = {
         >;
       }
     }
-    return Ok(
-      results.map((result) => result.unwrap()) as ResultAllValues<T>,
-    );
+    return Ok(results.map((result) => result.unwrap()) as ResultAllValues<T>);
   },
 
   /** @inheritDoc */
@@ -408,9 +406,13 @@ export const Result: ResultTypeStatics = {
 
   /** @inheritDoc */
   isResult<T, E>(value: unknown): value is Result<T, E> {
-    return value instanceof OkImpl || value instanceof ErrImpl ||
-      (typeof value === "object" && value !== null &&
-        (value as Record<PropertyKey, unknown>)[RESULT_BRAND] === true);
+    return (
+      value instanceof OkImpl ||
+      value instanceof ErrImpl ||
+      (typeof value === "object" &&
+        value !== null &&
+        (value as Record<PropertyKey, unknown>)[RESULT_BRAND] === true)
+    );
   },
 
   /** @inheritDoc */

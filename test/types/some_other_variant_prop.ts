@@ -8,13 +8,16 @@
  *
  * @module
  */
-import { Option } from "../../src/option/index.ts";
-import { match } from "../../src/match/index.ts";
 
-type Payload = { status: "ready"; data: string } | {
-  status: "pending";
-  since: number;
-};
+import { match } from "../../src/match/index.ts";
+import { Option } from "../../src/option/index.ts";
+
+type Payload =
+  | { status: "ready"; data: string }
+  | {
+      status: "pending";
+      since: number;
+    };
 
 export const label = (o: Option<Payload>) =>
   match(o)
