@@ -13,10 +13,35 @@ env:
   #   v2.2.1-rc.2   -> rc      -> npm publish --tag=rc
   # Computed inside the npm job (bash) so stable tags publish as latest.
 jobs:
+  # Gate both publishes on the tagged tree. `ci.yml` only runs on push/PR to
+  # main, so without this job nothing verifies the exact commit being released.
+  # The two publish jobs run in parallel; if one failed after the other had
+  # already published, that registry version would be immutable. Running the
+  # full gate here first keeps a broken tree off both registries.
+  # No id-token: this job publishes nothing and needs no OIDC.
+  verify:
+    name: Verify tagged tree
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check
+        run: deno task check
+      - name: Test
+        run: deno test
+      # Builds the npm artifact internally before checking its entry points.
+      - name: Test npm artifact
+        run: deno task test:artifact
+
   # JSR is pure TypeScript source. `deno publish` from Actions (OIDC) is what
   # generates the SLSA provenance statement on jsr.io.
   jsr:
     name: Publish to JSR
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -36,6 +61,7 @@ jobs:
   # Trusted publishing needs npm CLI 11.5.1+; the "Upgrade npm" step ensures it.
   npm:
     name: Publish to npm
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
