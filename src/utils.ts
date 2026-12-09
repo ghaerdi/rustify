@@ -1,11 +1,4 @@
 /**
- * Converts any value to its string representation.
- * Objects are serialized to JSON when their default string form would be `[object Object]`.
- * @param val The value to convert to a string.
- * @returns The string representation of `val`.
- * @internal
- */
-/**
  * Cross-entry identity brand for `Option` instances.
  *
  * A `require()` and an `import` of this package build **two distinct class
@@ -23,7 +16,14 @@ export const OPTION_BRAND: unique symbol = Symbol.for("rustify.option");
 /** Cross-entry identity brand for `Result`. See {@link OPTION_BRAND}. @internal */
 export const RESULT_BRAND: unique symbol = Symbol.for("rustify.result");
 
-export function toString(val: unknown): string {
+/**
+ * Converts any value to its string representation.
+ * Objects are serialized to JSON when their default string form would be `[object Object]`.
+ * @param val The value to convert to a string.
+ * @returns The string representation of `val`.
+ * @internal
+ */
+export function renderValue(val: unknown): string {
   let value: string;
   try {
     value = String(val);

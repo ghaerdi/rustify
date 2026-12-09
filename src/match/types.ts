@@ -91,10 +91,8 @@ export type MatchResult = { ok: true; value: unknown } | { ok: false };
  * { __tag: "some" }>` and only removes the `Some` member). It defaults to
  * `unknown` — matching any input — for backward compatibility.
  */
-export interface ExtractPattern<
-  K extends PropertyKey = never,
-  M = unknown,
-> {
+// biome-ignore lint/correctness/noUnusedVariables: both parameters are phantom — callers and `PatternToValue` name them, the interface itself never uses them.
+export interface ExtractPattern<K extends PropertyKey = never, M = unknown> {
   readonly [PATTERN]: "extract";
   readonly extract: (value: unknown) => MatchResult;
 }
@@ -127,6 +125,7 @@ export interface ExtractPattern<
  */
 export interface RefinePattern<
   K extends PropertyKey = never,
+  // biome-ignore lint/correctness/noUnusedVariables: `S` is phantom here — it exists so `RefinePattern<K, S, M>` can be named; the callable below rebinds it.
   S = unknown,
   M = unknown,
 > {
@@ -150,14 +149,15 @@ export interface RefinePattern<
  * the member rebuilt around what is left; if nothing is left, the member is
  * gone entirely. */
 type RemoveExtract<TInput, K extends PropertyKey, S, M> = TInput extends unknown
-  ? (TInput extends M
-    ? (TInput extends { [X in K & PropertyKey]: () => infer E }
-      ? [Exclude<E, PatternToValue<S>>] extends [never] ? never
-      :
-        & Omit<TInput, K & PropertyKey>
-        & { [X in K & PropertyKey]: () => Exclude<E, PatternToValue<S>> }
-      : TInput)
-    : TInput)
+  ? TInput extends M
+    ? TInput extends { [X in K & PropertyKey]: () => infer E }
+      ? [Exclude<E, PatternToValue<S>>] extends [never]
+        ? never
+        : Omit<TInput, K & PropertyKey> & {
+            [X in K & PropertyKey]: () => Exclude<E, PatternToValue<S>>;
+          }
+      : TInput
+    : TInput
   : TInput;
 
 /**
@@ -170,10 +170,13 @@ type RemoveExtract<TInput, K extends PropertyKey, S, M> = TInput extends unknown
 type DescribeErrMember<T> = T extends {
   isErr(): true;
   unwrapErr(): infer E;
-} ? DescribeMissing<E>
-  : T extends { isOk(): infer B extends boolean } ? `{ isOk: ${B} }`
-  : T extends object ? "an object"
-  : "a value";
+}
+  ? DescribeMissing<E>
+  : T extends { isOk(): infer B extends boolean }
+    ? `{ isOk: ${B} }`
+    : T extends object
+      ? "an object"
+      : "a value";
 
 /**
  * Names the discriminant of a contained value union — `{ kind: io }`,
@@ -190,12 +193,15 @@ type DescribeErrMember<T> = T extends {
  * (where `U extends { kind: infer D }` would otherwise match every branch) and
  * sends those inputs to the container-name fallback.
  */
-type DescribeOkDiscriminant<U> = 0 extends (1 & U) ? never
-  : U extends { type: infer D extends PropertyKey } ? `{ type: ${D & string} }`
-  : U extends { kind: infer D extends PropertyKey } ? `{ kind: ${D & string} }`
-  : U extends { __tag: infer D extends PropertyKey }
-    ? `{ __tag: ${D & string} }`
-  : never;
+type DescribeOkDiscriminant<U> = 0 extends 1 & U
+  ? never
+  : U extends { type: infer D extends PropertyKey }
+    ? `{ type: ${D & string} }`
+    : U extends { kind: infer D extends PropertyKey }
+      ? `{ kind: ${D & string} }`
+      : U extends { __tag: infer D extends PropertyKey }
+        ? `{ __tag: ${D & string} }`
+        : never;
 
 /**
  * The `Ok` counterpart of {@link DescribeErrMember}, tested first because a
@@ -206,11 +212,14 @@ type DescribeOkDiscriminant<U> = 0 extends (1 & U) ? never
  * there.
  */
 type DescribeOkMember<T> = T extends { isOk(): true; unwrap(): infer U }
-  ? [DescribeOkDiscriminant<U>] extends [never] ? `{ isOk: true }`
-  : DescribeOkDiscriminant<U>
-  : T extends { isOk(): infer B extends boolean } ? `{ isOk: ${B} }`
-  : T extends object ? "an object"
-  : "a value";
+  ? [DescribeOkDiscriminant<U>] extends [never]
+    ? `{ isOk: true }`
+    : DescribeOkDiscriminant<U>
+  : T extends { isOk(): infer B extends boolean }
+    ? `{ isOk: ${B} }`
+    : T extends object
+      ? "an object"
+      : "a value";
 
 /**
  * The `Option` counterpart: `RemoveExtract` rebuilds a `Some` member around its
@@ -219,13 +228,16 @@ type DescribeOkMember<T> = T extends { isOk(): true; unwrap(): infer U }
  * same asymmetry {@link DescribeOkMember} fixes on the `Result` side.
  */
 type DescribeSomeMember<T> = T extends { __tag: "some"; unwrap(): infer U }
-  ? [DescribeOkDiscriminant<U>] extends [never] ? `{ __tag: some }`
-  : DescribeOkDiscriminant<U>
+  ? [DescribeOkDiscriminant<U>] extends [never]
+    ? `{ __tag: some }`
+    : DescribeOkDiscriminant<U>
   : T extends { __tag: infer D extends PropertyKey }
     ? `{ __tag: ${D & string} }`
-  : T extends object ? "an object"
-  : "a value";
+    : T extends object
+      ? "an object"
+      : "a value";
 
+// biome-ignore lint/correctness/noUnusedVariables: `M` is phantom — it names what the pattern can match for `PatternToValue`.
 export interface AbsentPattern<M = unknown> {
   readonly [PATTERN]: "absent";
   readonly test: (value: unknown) => boolean;
@@ -290,11 +302,12 @@ export type Pattern<TInput> =
   | NotPattern
   | OptionalPattern<unknown>
   | Constructor
-  | (TInput extends readonly unknown[] ? readonly Pattern<TInput[number]>[]
-    : never)
+  | (TInput extends readonly unknown[]
+      ? readonly Pattern<TInput[number]>[]
+      : never)
   | (TInput extends object
-    ? { readonly [K in keyof TInput]?: Pattern<TInput[K]> }
-    : never);
+      ? { readonly [K in keyof TInput]?: Pattern<TInput[K]> }
+      : never);
 
 /**
  * @internal The type of values that match a given `pattern`.
@@ -304,39 +317,59 @@ export type Pattern<TInput> =
  *
  * @template P The pattern type.
  */
-export type PatternToValue<P> = P extends AnyPattern ? unknown
-  : P extends StringPattern ? string
-  : P extends NumberPattern ? number
-  : P extends BooleanPattern ? boolean
-  : P extends BigintPattern ? bigint
-  : P extends SymbolPattern ? symbol
-  : P extends NullishPattern ? null | undefined
-  : P extends InstanceOfPattern<infer I> ? I
-  : P extends {
-    readonly [PATTERN]: "guard";
-    readonly guard: infer G;
-  } ? G extends (value: unknown) => value is infer T ? T
-    : unknown
-  : P extends UnionPattern ? UnionToValue<P["patterns"]>
-  : P extends ExtractPattern<infer _, infer M> ? M
-  : P extends AbsentPattern<infer M2> ? M2
-  : P extends OptionalPattern<infer T> ? PatternToValue<T> | undefined
-  : P extends ArrayMarker<infer T> ? PatternToValue<T>[]
-  : P extends NotPattern ? unknown
-  : P extends Constructor<infer I> ? I
-  : P extends readonly unknown[] ? MapArray<P>
-  : P extends object ? {
-      readonly [K in keyof P]: PatternToValue<
-        P[K]
-      >;
-    }
-  : P;
+export type PatternToValue<P> = P extends AnyPattern
+  ? unknown
+  : P extends StringPattern
+    ? string
+    : P extends NumberPattern
+      ? number
+      : P extends BooleanPattern
+        ? boolean
+        : P extends BigintPattern
+          ? bigint
+          : P extends SymbolPattern
+            ? symbol
+            : P extends NullishPattern
+              ? null | undefined
+              : P extends InstanceOfPattern<infer I>
+                ? I
+                : P extends {
+                      readonly [PATTERN]: "guard";
+                      readonly guard: infer G;
+                    }
+                  ? G extends (value: unknown) => value is infer T
+                    ? T
+                    : unknown
+                  : P extends UnionPattern
+                    ? UnionToValue<P["patterns"]>
+                    : P extends ExtractPattern<infer _, infer M>
+                      ? M
+                      : P extends AbsentPattern<infer M2>
+                        ? M2
+                        : P extends OptionalPattern<infer T>
+                          ? PatternToValue<T> | undefined
+                          : P extends ArrayMarker<infer T>
+                            ? PatternToValue<T>[]
+                            : P extends NotPattern
+                              ? unknown
+                              : P extends Constructor<infer I>
+                                ? I
+                                : P extends readonly unknown[]
+                                  ? MapArray<P>
+                                  : P extends object
+                                    ? {
+                                        readonly [K in keyof P]: PatternToValue<
+                                          P[K]
+                                        >;
+                                      }
+                                    : P;
 
 /** Maps a union pattern's member patterns to the union of their value types. */
 type UnionToValue<Ps extends readonly unknown[]> = Ps extends readonly [
   infer H,
   ...infer T,
-] ? PatternToValue<H> | UnionToValue<T>
+]
+  ? PatternToValue<H> | UnionToValue<T>
   : never;
 
 /**
@@ -346,7 +379,8 @@ type UnionToValue<Ps extends readonly unknown[]> = Ps extends readonly [
 type MapArray<P extends readonly unknown[]> = P extends readonly [
   infer H,
   ...infer T,
-] ? [PatternToValue<H>, ...MapArray<T>]
+]
+  ? [PatternToValue<H>, ...MapArray<T>]
   : PatternToValue<P[number]>[];
 
 /**
@@ -358,16 +392,20 @@ type MapArray<P extends readonly unknown[]> = P extends readonly [
  * @template TInput The input type of the matcher.
  * @template P The pattern type.
  */
-export type Narrow<TInput, P> = P extends RefinePattern<infer K, infer S, any>
-  ? ExtractMethod<TInput, K> & PatternToValue<S>
-  : P extends ExtractPattern<infer K> ? ExtractMethod<TInput, K>
-  : P extends AbsentPattern ? TInput
-  : TInput & PatternToValue<P>;
+export type Narrow<TInput, P> =
+  P extends RefinePattern<infer K, infer S, any>
+    ? ExtractMethod<TInput, K> & PatternToValue<S>
+    : P extends ExtractPattern<infer K>
+      ? ExtractMethod<TInput, K>
+      : P extends AbsentPattern
+        ? TInput
+        : TInput & PatternToValue<P>;
 
 /** Return type of `TInput[K]` when it is a method — the extracted handler value. */
 type ExtractMethod<TInput, K extends PropertyKey> = K extends keyof TInput
-  ? TInput[K] extends (...args: unknown[]) => infer R ? R
-  : never
+  ? TInput[K] extends (...args: unknown[]) => infer R
+    ? R
+    : never
   : never;
 
 /**
@@ -386,8 +424,9 @@ type ExtractMethod<TInput, K extends PropertyKey> = K extends keyof TInput
 export type Remove<TInput, P> = TInput extends unknown
   ? P extends RefinePattern<infer K, infer S, infer M>
     ? RemoveExtract<TInput, K, S, M>
-  : [TInput] extends [PatternToValue<P>] ? never
-  : TInput
+    : [TInput] extends [PatternToValue<P>]
+      ? never
+      : TInput
   : never;
 
 /**
@@ -399,25 +438,42 @@ export type Remove<TInput, P> = TInput extends unknown
  * @template T The remaining (unhandled) input type.
  * @internal
  */
-export type DescribeMissing<T> = T extends
-  { isErr(): true; unwrapErr(): unknown } ? DescribeErrMember<T>
-  : T extends { isOk(): true; unwrap(): unknown } ? DescribeOkMember<T>
-  : T extends { __tag: "some"; unwrap(): unknown } ? DescribeSomeMember<T>
-  : T extends string ? string extends T ? "a string"
-    : `${T & string}`
-  : T extends number ? number extends T ? "a number"
-    : `${T & number}`
-  : T extends boolean ? "a boolean"
-  : T extends bigint ? "a bigint"
-  : T extends symbol ? "a symbol"
-  : T extends null | undefined ? "null or undefined"
-  : T extends { type: infer D extends PropertyKey } ? `{ type: ${D & string} }`
-  : T extends { kind: infer D extends PropertyKey } ? `{ kind: ${D & string} }`
-  : T extends { __tag: infer D extends PropertyKey }
-    ? `{ __tag: ${D & string} }`
-  : T extends { isOk(): infer B extends boolean } ? `{ isOk: ${B} }`
-  : T extends object ? "an object"
-  : "a value";
+export type DescribeMissing<T> = T extends {
+  isErr(): true;
+  unwrapErr(): unknown;
+}
+  ? DescribeErrMember<T>
+  : T extends { isOk(): true; unwrap(): unknown }
+    ? DescribeOkMember<T>
+    : T extends { __tag: "some"; unwrap(): unknown }
+      ? DescribeSomeMember<T>
+      : T extends string
+        ? string extends T
+          ? "a string"
+          : `${T & string}`
+        : T extends number
+          ? number extends T
+            ? "a number"
+            : `${T & number}`
+          : T extends boolean
+            ? "a boolean"
+            : T extends bigint
+              ? "a bigint"
+              : T extends symbol
+                ? "a symbol"
+                : T extends null | undefined
+                  ? "null or undefined"
+                  : T extends { type: infer D extends PropertyKey }
+                    ? `{ type: ${D & string} }`
+                    : T extends { kind: infer D extends PropertyKey }
+                      ? `{ kind: ${D & string} }`
+                      : T extends { __tag: infer D extends PropertyKey }
+                        ? `{ __tag: ${D & string} }`
+                        : T extends { isOk(): infer B extends boolean }
+                          ? `{ isOk: ${B} }`
+                          : T extends object
+                            ? "an object"
+                            : "a value";
 
 /**
  * The type of the `exhaustive` property when some input members are still

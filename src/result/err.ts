@@ -1,9 +1,9 @@
-import type { BaseResult, ResultMatcher } from "./types.ts";
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
-import { Err } from "./result.ts";
+import { RESULT_BRAND, renderValue } from "../utils.ts";
 import type { Result } from "./result.ts";
-import { RESULT_BRAND, toString } from "../utils.ts";
+import { Err } from "./result.ts";
+import type { BaseResult, ResultMatcher } from "./types.ts";
 
 /**
  * @internal
@@ -101,12 +101,12 @@ export class ErrImpl<T = never, E = unknown> implements BaseResult<T, E> {
 
   /** @inheritDoc */
   expect(message: string): T {
-    throw new Error(`${message}: ${toString(this.#value)}`);
+    throw new Error(`${message}: ${renderValue(this.#value)}`);
   }
 
   /** @inheritDoc */
   unwrap(): T {
-    throw new Error(`Tried to unwrap Error: ${toString(this.#value)}`);
+    throw new Error(`Tried to unwrap Error: ${renderValue(this.#value)}`);
   }
 
   /** @inheritDoc */

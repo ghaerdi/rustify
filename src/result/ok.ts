@@ -1,9 +1,9 @@
-import type { BaseResult, ResultMatcher } from "./types.ts";
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
-import { Ok } from "./result.ts";
+import { RESULT_BRAND, renderValue } from "../utils.ts";
 import type { Result } from "./result.ts";
-import { RESULT_BRAND, toString } from "../utils.ts";
+import { Ok } from "./result.ts";
+import type { BaseResult, ResultMatcher } from "./types.ts";
 
 /**
  * @internal
@@ -162,12 +162,12 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
 
   /** @inheritDoc */
   expectErr(message: string): E {
-    throw new Error(`${message}: ${toString(this.#value)}`);
+    throw new Error(`${message}: ${renderValue(this.#value)}`);
   }
 
   /** @inheritDoc */
   unwrapErr(): E {
-    throw new Error(`Tried to unwrap Ok value: ${toString(this.#value)}`);
+    throw new Error(`Tried to unwrap Ok value: ${renderValue(this.#value)}`);
   }
 
   /** @inheritDoc */
@@ -202,8 +202,10 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
 
   /** @inheritDoc */
   contains(value: T): boolean {
-    return this.#value === value ||
-      (Number.isNaN(this.#value) && Number.isNaN(value));
+    return (
+      this.#value === value ||
+      (Number.isNaN(this.#value) && Number.isNaN(value))
+    );
   }
 
   /** @inheritDoc */
@@ -239,13 +241,14 @@ export class OkImpl<T, E = never> implements BaseResult<T, E> {
   [Symbol.iterator](): Iterator<T extends Iterable<infer U> ? U : never> {
     const value = this.#value as T;
     if (
-      value !== null && value !== undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof (value as { [Symbol.iterator]?: unknown })[Symbol.iterator] ===
         "function"
     ) {
-      return (value as unknown as Iterable<
-        T extends Iterable<infer U> ? U : never
-      >)[Symbol.iterator]();
+      return (
+        value as unknown as Iterable<T extends Iterable<infer U> ? U : never>
+      )[Symbol.iterator]();
     } else {
       return {
         next(): IteratorResult<T extends Iterable<infer U> ? U : never> {

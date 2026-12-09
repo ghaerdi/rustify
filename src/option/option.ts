@@ -1,11 +1,11 @@
-import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
-import { SomeStrategy } from "./some.ts";
-import { NoneStrategy } from "./none.ts";
-import { PATTERN } from "../match/types.ts";
-import type { AbsentPattern, RefinePattern } from "../match/types.ts";
 import { extractPattern } from "../match/patterns.ts";
-import { OPTION_BRAND, toString } from "../utils.ts";
+import type { AbsentPattern, RefinePattern } from "../match/types.ts";
+import { PATTERN } from "../match/types.ts";
 import { Err, Ok } from "../result/index.ts";
+import { OPTION_BRAND, renderValue } from "../utils.ts";
+import { NoneStrategy } from "./none.ts";
+import { SomeStrategy } from "./some.ts";
+import type { BaseOptionStrategy, OptionMatcher } from "./types.ts";
 
 /**
  * The method surface shared by every {@link Option}: the operations available
@@ -788,13 +788,14 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
     }
     const value = this.#inner.unwrap() as T;
     if (
-      value !== null && value !== undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof (value as { [Symbol.iterator]?: unknown })[Symbol.iterator] ===
         "function"
     ) {
-      return (value as unknown as Iterable<
-        T extends Iterable<infer U> ? U : never
-      >)[Symbol.iterator]();
+      return (
+        value as unknown as Iterable<T extends Iterable<infer U> ? U : never>
+      )[Symbol.iterator]();
     }
     return {
       next(): IteratorResult<T extends Iterable<infer U> ? U : never> {
@@ -824,7 +825,7 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
   /** @inheritDoc */
   expectNone(message = "Tried to expect None"): void {
     if (this.#inner.isSome()) {
-      throw new Error(`${message}: ${toString(this.#inner.unwrap())}`);
+      throw new Error(`${message}: ${renderValue(this.#inner.unwrap())}`);
     }
   }
 
@@ -882,9 +883,12 @@ class OptionImpl<T, K extends "some" | "none"> implements OptionMethods<T> {
    * ```
    */
   static isOption<T>(value: unknown): value is Option<T> {
-    return value instanceof OptionImpl ||
-      (typeof value === "object" && value !== null &&
-        (value as Record<PropertyKey, unknown>)[OPTION_BRAND] === true);
+    return (
+      value instanceof OptionImpl ||
+      (typeof value === "object" &&
+        value !== null &&
+        (value as Record<PropertyKey, unknown>)[OPTION_BRAND] === true)
+    );
   }
 }
 
@@ -1085,11 +1089,8 @@ export namespace Option {
    *     .exhaustive();
    * ```
    */
-  export const some: RefinePattern<
-    "unwrap",
-    unknown,
-    { __tag: "some" }
-  > = extractPattern("unwrap", isSomeVariant);
+  export const some: RefinePattern<"unwrap", unknown, { __tag: "some" }> =
+    extractPattern("unwrap", isSomeVariant);
 
   /**
    * A pattern for `match()` that matches `None` (see {@link Option.some}).

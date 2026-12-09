@@ -1,3 +1,5 @@
+import { renderValue } from "../utils.ts";
+import { matchesPattern } from "./patterns.ts";
 import type {
   DescribeMissing,
   MatchResult,
@@ -6,8 +8,6 @@ import type {
   Pattern,
   Remove,
 } from "./types.ts";
-import { matchesPattern } from "./patterns.ts";
-import { toString } from "../utils.ts";
 
 // ─── Matcher ───────────────────────────────────────────────────────────────
 
@@ -96,7 +96,8 @@ export interface Match<TInput, TOutput = never, TRemaining = TInput> {
    *   .exhaustive();
    * ```
    */
-  exhaustive: [TRemaining] extends [never] ? () => TOutput
+  exhaustive: [TRemaining] extends [never]
+    ? () => TOutput
     : NeverCase<`NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`>;
 
   /**
@@ -129,7 +130,8 @@ export interface Match<TInput, TOutput = never, TRemaining = TInput> {
  * @internal
  */
 export class MatchImpl<TInput, TOutput, TRemaining = TInput>
-  implements Match<TInput, TOutput, TRemaining> {
+  implements Match<TInput, TOutput, TRemaining>
+{
   readonly #input: TInput;
   readonly #cases: readonly Case[];
 
@@ -164,32 +166,31 @@ export class MatchImpl<TInput, TOutput, TRemaining = TInput>
    * the match is complete, a non-callable error carrying the missing cases
    * otherwise.
    */
-  exhaustive: [TRemaining] extends [never] ? () => TOutput
-    : NeverCase<
-      `NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`
-    > = (() => {
+  exhaustive: [TRemaining] extends [never]
+    ? () => TOutput
+    : NeverCase<`NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`> =
+    (() => {
       const found = this.#find();
       if (found.ok) {
-        return found.value as [TRemaining] extends [never] ? TOutput
-          : NeverCase<
-            `NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`
-          >;
+        return found.value as [TRemaining] extends [never]
+          ? TOutput
+          : NeverCase<`NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`>;
       }
       throw new Error(
-        `[rustify/match] No pattern matched the value ${
-          toString(this.#input)
-        }. ` +
+        `[rustify/match] No pattern matched the value ${renderValue(
+          this.#input,
+        )}. ` +
           "Add a catch-all case (P.any) or use .otherwise() instead of .exhaustive().",
       );
-    }) as [TRemaining] extends [never] ? () => TOutput
-      : NeverCase<
-        `NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`
-      >;
+    }) as [TRemaining] extends [never]
+      ? () => TOutput
+      : NeverCase<`NonExhaustive: unhandled case ${DescribeMissing<TRemaining>}`>;
 
   run(): [TRemaining] extends [never] ? TOutput : TOutput | undefined {
     const found = this.#find();
     if (found.ok) {
-      return found.value as [TRemaining] extends [never] ? TOutput
+      return found.value as [TRemaining] extends [never]
+        ? TOutput
         : TOutput | undefined;
     }
     // `as never` is assignable to both branches of the deferred conditional;
