@@ -112,8 +112,8 @@
 - **`flatten()` and `transpose()` infer from the receiver.**
   `Some(Some(5)).flatten()` is `Option<number>`, `Some(Ok(5)).transpose()` is
   `Result<Option<number>, never>`, and `Result<Option<T>, E>.transpose()` no
-  longer fails with `TS2684` on a widened union. A bare `None()` still infers
-  `unknown` — `None<never>()` is the explicit form.
+  longer fails with `TS2684` on a widened union. A bare `None()` is
+  `Option<never>`, so `None<never>()` is redundant.
 - **`Immutable<T>` preserves tuple positions, freezes readonly-array elements,
   and keeps functions callable.** `Immutable<[string, number]>` is
   `readonly [string, number]` (it used to collapse to
