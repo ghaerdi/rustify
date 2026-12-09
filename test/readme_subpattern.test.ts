@@ -19,12 +19,11 @@
  *
  * @module
  */
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, test } from "bun:test";
+import readme from "../README.md" with { type: "text" };
 import { match, matches } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
-import readme from "../README.md" with { type: "text" };
 
 describe("README — Discriminated unions: one case per variant", () => {
   test("the documented section exists", () => {
@@ -32,10 +31,12 @@ describe("README — Discriminated unions: one case per variant", () => {
   });
 
   describe("the errLabel example", () => {
-    type AppError = { kind: "not_found"; id: string } | {
-      kind: "io";
-      code: number;
-    };
+    type AppError =
+      | { kind: "not_found"; id: string }
+      | {
+          kind: "io";
+          code: number;
+        };
 
     // README lines: errLabel(Ok(1)); // "ok: 1"
     //               errLabel(Err({ kind: "not_found", id: "u7" })); // "missing u7"
@@ -130,10 +131,14 @@ describe("README — Discriminated unions: one case per variant", () => {
 
   describe("rule 1 — bare means every case", () => {
     test("the bare markers match every case of their own container", () => {
-      type AppError = { kind: "not_found"; id: string } | {
-        kind: "io";
-        code: number;
-      };
+      // biome-ignore lint/correctness/noUnusedVariables: both aliases mirror the README snippet being executed, which declares them up front.
+      type AppError =
+        | { kind: "not_found"; id: string }
+        | {
+            kind: "io";
+            code: number;
+          };
+      // biome-ignore lint/correctness/noUnusedVariables: see above — mirrors the README snippet.
       type Payload = { status: "ready"; data: string } | { status: "pending" };
 
       expect(matches(Ok(1), Result.ok)).toBe(true);
@@ -206,15 +211,17 @@ describe("README — Discriminated unions: one case per variant", () => {
       // An EMPTY object still matches a real value: structural matching treats
       // `{}` as "constrain nothing", which is the second silent-degrade path.
       expect(matches(Err({ kind: "io", code: 13 }), Result.err({}))).toBe(true);
-      expect(matches(Some({ kind: "ready", data: "d" }), Option.some({})))
-        .toBe(true);
+      expect(matches(Some({ kind: "ready", data: "d" }), Option.some({}))).toBe(
+        true,
+      );
     });
 
     test("a real sub-pattern is what constrains anything", () => {
       // The contrast that makes the previous test meaningful: with an actual
       // sub-pattern, both markers do constrain, and the empty subset does not.
-      expect(matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "io" })))
-        .toBe(true);
+      expect(
+        matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "io" })),
+      ).toBe(true);
       expect(
         matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "other" })),
       ).toBe(false);
@@ -239,10 +246,12 @@ describe("README — Discriminated unions: one case per variant", () => {
     // README: "Result.err({ code: 13 }) matches an error carrying `code: 13`
     // whether or not it has a discriminant".
     test("matches without a discriminant", () => {
-      expect(matches(Err({ code: 13, msg: "x" }), Result.err({ code: 13 })))
-        .toBe(true);
-      expect(matches(Err({ code: 14, msg: "x" }), Result.err({ code: 13 })))
-        .toBe(false);
+      expect(
+        matches(Err({ code: 13, msg: "x" }), Result.err({ code: 13 })),
+      ).toBe(true);
+      expect(
+        matches(Err({ code: 14, msg: "x" }), Result.err({ code: 13 })),
+      ).toBe(false);
     });
 
     test("a misspelled discriminant never matches", () => {

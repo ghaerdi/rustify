@@ -1,5 +1,4 @@
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, test } from "bun:test";
 import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
@@ -241,10 +240,9 @@ describe("match", () => {
       const f = (v: unknown): string =>
         match(v)
           .with({ count: P.optional(P.number) }, ({ count }) =>
-            count === undefined ? "no count" : `count:${count}`)
-          .otherwise(() =>
-            "no count prop"
-          );
+            count === undefined ? "no count" : `count:${count}`,
+          )
+          .otherwise(() => "no count prop");
       expect(f({ count: 3 })).toBe("count:3");
       expect(f({})).toBe("no count");
       expect(f({ count: undefined })).toBe("no count");
@@ -267,8 +265,11 @@ describe("match", () => {
           // A lying type-guard: the types say this covers `string`,
           // but the runtime predicate never matches — so the runtime
           // safety net of `exhaustive()` still throws.
-          .with(P.when((_v): _v is string => false), () => 1)
-          .exhaustive()
+          .with(
+            P.when((_v): _v is string => false),
+            () => 1,
+          )
+          .exhaustive(),
       ).toThrow(/No pattern matched/);
     });
 
@@ -531,18 +532,21 @@ describe("match", () => {
     });
 
     test("matches() helper honours Result.ok(sub)/Result.err(sub)", () => {
-      expect(matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "io" })))
-        .toBe(true);
+      expect(
+        matches(Err({ kind: "io", code: 13 }), Result.err({ kind: "io" })),
+      ).toBe(true);
       expect(
         matches(
           Err({ kind: "not_found", id: "z" }),
           Result.err({ kind: "io" }),
         ),
       ).toBe(false);
-      expect(matches(Ok({ status: "ready" }), Result.ok({ status: "ready" })))
-        .toBe(true);
-      expect(matches(Ok({ status: "pending" }), Result.ok({ status: "ready" })))
-        .toBe(false);
+      expect(
+        matches(Ok({ status: "ready" }), Result.ok({ status: "ready" })),
+      ).toBe(true);
+      expect(
+        matches(Ok({ status: "pending" }), Result.ok({ status: "ready" })),
+      ).toBe(false);
     });
 
     test("a non-discriminated error type still matches with bare Result.err", () => {
@@ -651,20 +655,20 @@ describe("match", () => {
       const classify = (v: unknown): string =>
         match(v)
           .with(
-            P.when((x): x is Option<number> =>
-              Option.isOption(x) && x.isSome()
+            P.when(
+              (x): x is Option<number> => Option.isOption(x) && x.isSome(),
             ),
             (s) => `Some(${s.unwrap()})`,
           )
           .with(
-            P.when((x): x is Option<number> =>
-              Option.isOption(x) && x.isNone()
+            P.when(
+              (x): x is Option<number> => Option.isOption(x) && x.isNone(),
             ),
             () => "None",
           )
           .with(
             P.when((x): x is Result<number, string> => Result.isResult(x)),
-            (r) => r.isOk() ? `Ok(${r.unwrap()})` : `Err(${r.unwrapErr()})`,
+            (r) => (r.isOk() ? `Ok(${r.unwrap()})` : `Err(${r.unwrapErr()})`),
           )
           .with(P.any, () => "other")
           .exhaustive();

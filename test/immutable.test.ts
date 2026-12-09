@@ -1,6 +1,6 @@
-import { assertType, type IsExact } from "@std/testing/types";
-import { describe, test } from "@std/testing/bdd";
+import { describe, test } from "bun:test";
 import type { Immutable, Mutable } from "../src/immutable/index.ts";
+import { assertType, type IsExact } from "./support/assert_type.ts";
 
 describe("Immutable", () => {
   test("primitive types pass through unchanged", () => {
@@ -135,9 +135,9 @@ describe("Immutable", () => {
     type User = { name: string };
     const set: Immutable<Set<User>> = new Set();
 
-    assertType<
-      IsExact<typeof set, ReadonlySet<{ readonly name: string }>>
-    >(true);
+    assertType<IsExact<typeof set, ReadonlySet<{ readonly name: string }>>>(
+      true,
+    );
   });
 
   test("Date passes through unchanged", () => {
@@ -171,9 +171,7 @@ describe("Immutable", () => {
   });
 
   test("ReadonlyMap passes through unchanged", () => {
-    const map: Immutable<ReadonlyMap<string, number>> = new Map([
-      ["a", 1],
-    ]);
+    const map: Immutable<ReadonlyMap<string, number>> = new Map([["a", 1]]);
     assertType<IsExact<typeof map, ReadonlyMap<string, number>>>(true);
   });
 

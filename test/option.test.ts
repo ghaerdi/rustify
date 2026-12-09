@@ -1,6 +1,4 @@
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
+import { describe, expect, mock, test } from "bun:test";
 import { None, Option, Some } from "../src/option/index.ts"; // Path to src/option.ts
 import { Err, Ok } from "../src/result/index.ts"; // Path to src/result.ts
 
@@ -142,9 +140,9 @@ describe("Option", () => {
       expect(Some(5).unwrapOrElse(defaultValueFn)).toBe(5);
     });
     test("None().unwrapOrElse(fn) should compute and return defaultValue", () => {
-      const mockFn = spy(() => 0);
+      const mockFn = mock(() => 0);
       expect(None<number>().unwrapOrElse(mockFn)).toBe(0);
-      assertSpyCalls(mockFn, 1);
+      expect(mockFn).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -180,25 +178,25 @@ describe("Option", () => {
       expect(Some(5).mapOrElse(defaultFn, mapFn)).toBe("Some: 5");
     });
     test("None().mapOrElse(defaultFn, fn) should return defaultFn()", () => {
-      const mockDefaultFn = spy(defaultFn);
+      const mockDefaultFn = mock(defaultFn);
       expect(None<number>().mapOrElse(mockDefaultFn, mapFn)).toBe("None!");
-      assertSpyCalls(mockDefaultFn, 1);
+      expect(mockDefaultFn).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("inspect", () => {
     test("Some(value).inspect(fn) should call fn(value) and return Some(value)", () => {
-      const mockFn = spy((_x: number) => {});
+      const mockFn = mock((_x: number) => {});
       const opt = Some(5);
       const result = opt.inspect(mockFn);
-      assertSpyCall(mockFn, 0, { args: [5] });
+      expect(mockFn.mock.calls[0]).toEqual([5]);
       expect(result).toBe(opt);
     });
     test("None().inspect(fn) should not call fn and return None singleton", () => {
-      const mockFn = spy((_x: any) => {});
+      const mockFn = mock((_x: any) => {});
       const opt = None();
       const result = opt.inspect(mockFn);
-      assertSpyCalls(mockFn, 0);
+      expect(mockFn).toHaveBeenCalledTimes(0);
       expect(result.isNone()).toBe(true);
     });
   });
@@ -484,18 +482,18 @@ describe("Option", () => {
   describe("okOrElse", () => {
     test("Some(value).okOrElse(fn) should return Ok(value)", () => {
       const opt = Some(5);
-      const errorFn = spy(() => "error");
+      const errorFn = mock(() => "error");
       const result = opt.okOrElse(errorFn);
       expect(result.isOk()).toBe(true);
       expect(result.unwrap()).toBe(5);
-      assertSpyCalls(errorFn, 0);
+      expect(errorFn).toHaveBeenCalledTimes(0);
     });
     test("None().okOrElse(fn) should return Err(fn())", () => {
-      const errorFn = spy(() => "computed error");
+      const errorFn = mock(() => "computed error");
       const result = None().okOrElse(errorFn);
       expect(result.isErr()).toBe(true);
       expect(result.unwrapErr()).toBe("computed error");
-      assertSpyCalls(errorFn, 1);
+      expect(errorFn).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -529,8 +527,9 @@ describe("Option", () => {
       expect(None<number>().asSlice()).toEqual([]);
     });
     test("flatMap over options should collect values", () => {
-      const items = [Some(1), None<number>(), Some(3)]
-        .flatMap((o) => o.asSlice());
+      const items = [Some(1), None<number>(), Some(3)].flatMap((o) =>
+        o.asSlice(),
+      );
       expect(items).toEqual([1, 3]);
     });
   });
@@ -937,12 +936,12 @@ describe("Option.isSome / Option.isNone type guards", () => {
       expect(result.unwrap()).toEqual([2, 4, 6]);
     });
     test("should short-circuit and stop calling fn after first None", () => {
-      const calls = spy((n: number): Option<number> =>
-        n === 2 ? None() : Some(n)
+      const calls = mock(
+        (n: number): Option<number> => (n === 2 ? None() : Some(n)),
       );
       const result = Option.traverse([1, 2, 3, 4], calls);
       expect(result.isNone()).toBe(true);
-      assertSpyCalls(calls, 2);
+      expect(calls).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -952,7 +951,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           Option.fromNullable(() => {
             throw new Error("fromNullable error");
-          })
+          }),
         ).toThrow("fromNullable error");
       });
     });
@@ -962,7 +961,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           None<number>().unwrapOrElse(() => {
             throw new Error("unwrapOrElse error");
-          })
+          }),
         ).toThrow("unwrapOrElse error");
       });
     });
@@ -972,7 +971,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           Some(5).map((_) => {
             throw new Error("map error");
-          })
+          }),
         ).toThrow("map error");
       });
     });
@@ -982,7 +981,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           Some(5).inspect((_) => {
             throw new Error("inspect error");
-          })
+          }),
         ).toThrow("inspect error");
       });
     });
@@ -992,7 +991,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           Some(5).andThen((_) => {
             throw new Error("andThen error");
-          })
+          }),
         ).toThrow("andThen error");
       });
     });
@@ -1002,7 +1001,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           None<number>().orElse(() => {
             throw new Error("orElse error");
-          })
+          }),
         ).toThrow("orElse error");
       });
     });
@@ -1012,7 +1011,7 @@ describe("Option.isSome / Option.isNone type guards", () => {
         expect(() =>
           Some(5).filter((_) => {
             throw new Error("filter error");
-          })
+          }),
         ).toThrow("filter error");
       });
     });

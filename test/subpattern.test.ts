@@ -17,8 +17,7 @@
  *
  * @module
  */
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, test } from "bun:test";
 import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
@@ -226,8 +225,9 @@ describe("G3 — sub-pattern semantics", () => {
   });
 
   test("the subset may list fewer properties than the value carries", () => {
-    expect(matches(Err({ code: 13, extra: true }), Result.err({ code: 13 })))
-      .toBe(true);
+    expect(
+      matches(Err({ code: 13, extra: true }), Result.err({ code: 13 })),
+    ).toBe(true);
     expect(matches(Err({ code: 14 }), Result.err({ code: 13 }))).toBe(false);
   });
 

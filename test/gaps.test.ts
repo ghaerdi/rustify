@@ -14,12 +14,10 @@
  * @module
  */
 
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
+import { describe, expect, mock, test } from "bun:test";
+import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
-import { match, matches, P } from "../src/match/index.ts";
 
 // ─── Option gaps ──────────────────────────────────────────────────────────
 
@@ -50,9 +48,9 @@ describe("Option.traverse empty array", () => {
   });
 
   test("does not call fn for empty input", () => {
-    const fn = spy((_n: number): Option<number> => Some(_n * 2));
+    const fn = mock((_n: number): Option<number> => Some(_n * 2));
     Option.traverse([], fn);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -139,9 +137,9 @@ describe("Result.traverse empty array", () => {
   });
 
   test("does not call fn for empty input", () => {
-    const fn = spy((_n: number): Result<number, string> => Ok(_n * 2));
+    const fn = mock((_n: number): Result<number, string> => Ok(_n * 2));
     Result.traverse([], fn);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -235,10 +233,26 @@ describe("Array pattern with nested arrays", () => {
   test("matches nested array patterns", () => {
     const f = (v: unknown): string =>
       match(v)
-        .with([[P.number, P.number], [P.number, P.number]], () => "2x2 matrix")
+        .with(
+          [
+            [P.number, P.number],
+            [P.number, P.number],
+          ],
+          () => "2x2 matrix",
+        )
         .otherwise(() => "other");
-    expect(f([[1, 2], [3, 4]])).toBe("2x2 matrix");
-    expect(f([[1, 2], [3, "x"]])).toBe("other");
+    expect(
+      f([
+        [1, 2],
+        [3, 4],
+      ]),
+    ).toBe("2x2 matrix");
+    expect(
+      f([
+        [1, 2],
+        [3, "x"],
+      ]),
+    ).toBe("other");
     expect(f([[1, 2]])).toBe("other");
   });
 
@@ -247,8 +261,18 @@ describe("Array pattern with nested arrays", () => {
       match(v)
         .with(P.array(P.array(P.number)), () => "number matrix")
         .otherwise(() => "other");
-    expect(f([[1, 2], [3, 4]])).toBe("number matrix");
-    expect(f([[1, "x"], [3, 4]])).toBe("other");
+    expect(
+      f([
+        [1, 2],
+        [3, 4],
+      ]),
+    ).toBe("number matrix");
+    expect(
+      f([
+        [1, "x"],
+        [3, 4],
+      ]),
+    ).toBe("other");
     expect(f([1, 2, 3])).toBe("other");
   });
 });
@@ -353,7 +377,7 @@ describe("Option/Result type guard edge cases", () => {
   test("Result.isErr narrows to Err with correct unwrapErr type", () => {
     const f = (res: Result<number, string>): string => {
       if (Result.isErr(res)) {
-        return res.unwrapErr() + "!";
+        return `${res.unwrapErr()}!`;
       }
       return "ok";
     };
@@ -364,35 +388,35 @@ describe("Option/Result type guard edge cases", () => {
 
 describe("Option/Result lazy evaluation", () => {
   test("Option.mapOr does not call fn for None", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const result = None<number>().mapOr(0, fn);
     expect(result).toBe(0);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("Option.mapOrElse does not call fn for Some", () => {
-    const defaultFn = spy(() => 0);
-    const fn = spy((x: number) => x * 2);
+    const defaultFn = mock(() => 0);
+    const fn = mock((x: number) => x * 2);
     const result = Some(5).mapOrElse(defaultFn, fn);
     expect(result).toBe(10);
-    assertSpyCalls(defaultFn, 0);
-    assertSpyCalls(fn, 1);
+    expect(defaultFn).toHaveBeenCalledTimes(0);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   test("Result.mapOr does not call fn for Err", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const result = Err("error").mapOr(0, fn);
     expect(result).toBe(0);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("Result.mapOrElse does not call fn for Ok", () => {
-    const defaultFn = spy((_err: string) => 0);
-    const fn = spy((x: number) => x * 2);
+    const defaultFn = mock((_err: string) => 0);
+    const fn = mock((x: number) => x * 2);
     const result = Ok(5).mapOrElse(defaultFn, fn);
     expect(result).toBe(10);
-    assertSpyCalls(defaultFn, 0);
-    assertSpyCalls(fn, 1);
+    expect(defaultFn).toHaveBeenCalledTimes(0);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -406,10 +430,10 @@ describe("Option/Result chaining", () => {
   });
 
   test("Option.andThen short-circuits on None", () => {
-    const fn = spy((x: number): Option<number> => Some(x * 2));
+    const fn = mock((x: number): Option<number> => Some(x * 2));
     const result = None<number>().andThen(fn);
     expect(result.isNone()).toBe(true);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("Result.andThen chains multiple operations", () => {
@@ -421,11 +445,11 @@ describe("Option/Result chaining", () => {
   });
 
   test("Result.andThen short-circuits on Err", () => {
-    const fn = spy((x: number): Result<number, string> => Ok(x * 2));
+    const fn = mock((x: number): Result<number, string> => Ok(x * 2));
     const result = Err("error").andThen(fn);
     expect(result.isErr()).toBe(true);
     expect(result.unwrapErr()).toBe("error");
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -652,19 +676,19 @@ describe("Option.getOrInsert", () => {
 describe("Option.getOrInsertWith", () => {
   test("computes and inserts value when None", () => {
     const opt = None<number>();
-    const fn = spy(() => 42);
+    const fn = mock(() => 42);
     const result = opt.getOrInsertWith(fn);
     expect(result).toBe(42);
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
     expect(opt.isSome()).toBe(true);
   });
 
   test("does not call fn when Some", () => {
     const opt = Some(10);
-    const fn = spy(() => 42);
+    const fn = mock(() => 42);
     const result = opt.getOrInsertWith(fn);
     expect(result).toBe(10);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -837,20 +861,20 @@ describe("Option.contains", () => {
 
 describe("Option.inspect", () => {
   test("calls fn with value for Some", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const opt = Some(5);
     const result = opt.inspect(fn);
     expect(result).toBe(opt);
-    assertSpyCalls(fn, 1);
-    assertSpyCall(fn, 0, { args: [5] });
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]).toEqual([5]);
   });
 
   test("does not call fn for None", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const opt = None<number>();
     const result = opt.inspect(fn);
     expect(result).toBe(opt);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -907,11 +931,11 @@ describe("Option.okOrElse", () => {
   });
 
   test("converts None to Err with lazy error", () => {
-    const fn = spy(() => "computed");
+    const fn = mock(() => "computed");
     const result = None<number>().okOrElse(fn);
     expect(result.isErr()).toBe(true);
     expect(result.unwrapErr()).toBe("computed");
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1022,19 +1046,19 @@ describe("Option.or", () => {
 
 describe("Option.orElse", () => {
   test("Some orElse returns self", () => {
-    const fn = spy(() => Some(2));
+    const fn = mock(() => Some(2));
     const result = Some(1).orElse(fn);
     expect(result.isSome()).toBe(true);
     expect(result.unwrap()).toBe(1);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("None orElse calls fn", () => {
-    const fn = spy(() => Some(2));
+    const fn = mock(() => Some(2));
     const result = None<number>().orElse(fn);
     expect(result.isSome()).toBe(true);
     expect(result.unwrap()).toBe(2);
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1054,17 +1078,17 @@ describe("Option.isSomeAnd", () => {
 
 describe("Option.unwrapOrElse", () => {
   test("returns value for Some", () => {
-    const fn = spy(() => 0);
+    const fn = mock(() => 0);
     const result = Some(5).unwrapOrElse(fn);
     expect(result).toBe(5);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("calls fn for None", () => {
-    const fn = spy(() => 42);
+    const fn = mock(() => 42);
     const result = None<number>().unwrapOrElse(fn);
     expect(result).toBe(42);
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1130,10 +1154,10 @@ describe("Result.mapOrDefault", () => {
   });
 
   test("returns default for Err", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const result = Err("error").mapOrDefault(0, fn);
     expect(result).toBe(0);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -1189,35 +1213,35 @@ describe("Result.asObject", () => {
 
 describe("Result.inspect", () => {
   test("calls fn with value for Ok", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const result = Ok(5).inspect(fn);
     expect(result.isOk()).toBe(true);
-    assertSpyCalls(fn, 1);
-    assertSpyCall(fn, 0, { args: [5] });
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]).toEqual([5]);
   });
 
   test("does not call fn for Err", () => {
-    const fn = spy((x: number) => x * 2);
+    const fn = mock((x: number) => x * 2);
     const result = Err("error").inspect(fn);
     expect(result.isErr()).toBe(true);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
 describe("Result.inspectErr", () => {
   test("calls fn with error for Err", () => {
-    const fn = spy((x: string) => x + "!");
+    const fn = mock((x: string) => `${x}!`);
     const result = Err("error").inspectErr(fn);
     expect(result.isErr()).toBe(true);
-    assertSpyCalls(fn, 1);
-    assertSpyCall(fn, 0, { args: ["error"] });
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls[0]).toEqual(["error"]);
   });
 
   test("does not call fn for Ok", () => {
-    const fn = spy((x: string) => x + "!");
+    const fn = mock((x: string) => `${x}!`);
     const result = Ok(5).inspectErr(fn);
     expect(result.isOk()).toBe(true);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -1229,10 +1253,10 @@ describe("Result.mapErr", () => {
   });
 
   test("does not apply fn to Ok", () => {
-    const fn = spy((e: string) => e.length);
+    const fn = mock((e: string) => e.length);
     const result = Ok(5).mapErr(fn);
     expect(result.isOk()).toBe(true);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 });
 
@@ -1283,20 +1307,20 @@ describe("Result.or", () => {
 describe("Result.orElse", () => {
   test("Ok orElse returns self", () => {
     const a: Result<number, string> = Ok(1);
-    const fn = spy((): Result<number, string> => Ok(2));
+    const fn = mock((): Result<number, string> => Ok(2));
     const result = a.orElse(fn);
     expect(result.isOk()).toBe(true);
     expect(result.unwrap()).toBe(1);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("Err orElse calls fn", () => {
     const a: Result<number, string> = Err("error");
-    const fn = spy((): Result<number, string> => Ok(2));
+    const fn = mock((): Result<number, string> => Ok(2));
     const result = a.orElse(fn);
     expect(result.isOk()).toBe(true);
     expect(result.unwrap()).toBe(2);
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1331,36 +1355,36 @@ describe("Result.isErrAnd", () => {
 describe("Result.unwrapOrElse", () => {
   test("returns value for Ok", () => {
     const a: Result<number, string> = Ok(5);
-    const fn = spy((): number => 0);
+    const fn = mock((): number => 0);
     const result = a.unwrapOrElse(fn);
     expect(result).toBe(5);
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("calls fn for Err", () => {
     const a: Result<number, string> = Err("error");
-    const fn = spy((): number => 42);
+    const fn = mock((): number => 42);
     const result = a.unwrapOrElse(fn);
     expect(result).toBe(42);
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("Result.unwrapErrOrElse", () => {
   test("returns error for Err without calling fn", () => {
     const a: Result<number, string> = Err("error");
-    const fn = spy((): string => "computed");
+    const fn = mock((): string => "computed");
     const result = a.unwrapErrOrElse(fn);
     expect(result).toBe("error");
-    assertSpyCalls(fn, 0);
+    expect(fn).toHaveBeenCalledTimes(0);
   });
 
   test("computes error from value for Ok", () => {
     const a: Result<number, string> = Ok(5);
-    const fn = spy((x: number): string => `had ${x}`);
+    const fn = mock((x: number): string => `had ${x}`);
     const result = a.unwrapErrOrElse(fn);
     expect(result).toBe("had 5");
-    assertSpyCalls(fn, 1);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 

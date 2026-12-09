@@ -1,8 +1,6 @@
-import { Err, Ok, Result } from "../src/result/index.ts";
+import { describe, expect, mock, test } from "bun:test";
 import { None, Some } from "../src/option/index.ts";
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
-import { assertSpyCall, assertSpyCalls, spy } from "@std/testing/mock";
+import { Err, Ok, Result } from "../src/result/index.ts";
 
 describe("Result", () => {
   describe("Ok", () => {
@@ -48,27 +46,27 @@ describe("Result", () => {
     });
 
     test("mapErr should not apply function and return self", () => {
-      const mapErrFn = spy((_err: string) => `Error: ${_err}`);
+      const mapErrFn = mock((_err: string) => `Error: ${_err}`);
       const mappedErr = okResult.mapErr(mapErrFn);
       expect(mappedErr.isOk()).toBe(true);
       expect(mappedErr.unwrap()).toBe(value);
-      assertSpyCalls(mapErrFn, 0);
+      expect(mapErrFn).toHaveBeenCalledTimes(0);
     });
 
     test("andThen should apply function returning Result", () => {
-      const andThenFn = spy((val: string) => Ok(val.length));
+      const andThenFn = mock((val: string) => Ok(val.length));
       const andThenResult = okResult.andThen(andThenFn);
       expect(andThenResult.isOk()).toBe(true);
       expect(andThenResult.unwrap()).toBe(value.length);
-      assertSpyCall(andThenFn, 0, { args: [value] });
+      expect(andThenFn.mock.calls[0]).toEqual([value]);
     });
 
     test("orElse should not apply function and return self", () => {
-      const orElseFn = spy((err: string) => Err(`Error: ${err}`));
+      const orElseFn = mock((err: string) => Err(`Error: ${err}`));
       const orElseResult = okResult.orElse(orElseFn);
       expect(orElseResult.isOk()).toBe(true);
       expect(orElseResult.unwrap()).toBe(value);
-      assertSpyCalls(orElseFn, 0);
+      expect(orElseFn).toHaveBeenCalledTimes(0);
     });
 
     test("isOkAnd should return true if predicate matches", () => {
@@ -84,31 +82,31 @@ describe("Result", () => {
     });
 
     test("mapOr should apply function and return the result", () => {
-      const mapOrFn = spy((val: string) => val.length);
+      const mapOrFn = mock((val: string) => val.length);
       expect(okResult.mapOr(0, mapOrFn)).toBe(value.length);
-      assertSpyCall(mapOrFn, 0, { args: [value] });
+      expect(mapOrFn.mock.calls[0]).toEqual([value]);
     });
 
     test("mapOrElse should apply ok function and return the result", () => {
-      const okFn = spy((val: string) => val.length);
-      const errFn = spy((_err: string) => 0);
+      const okFn = mock((val: string) => val.length);
+      const errFn = mock((_err: string) => 0);
       expect(okResult.mapOrElse(errFn, okFn)).toBe(value.length);
-      assertSpyCall(okFn, 0, { args: [value] });
-      assertSpyCalls(errFn, 0);
+      expect(okFn.mock.calls[0]).toEqual([value]);
+      expect(errFn).toHaveBeenCalledTimes(0);
     });
 
     test("inspect should call function and return self", () => {
-      const inspectFn = spy((_v: string) => {});
+      const inspectFn = mock((_v: string) => {});
       const result = okResult.inspect(inspectFn);
       expect(result).toBe(okResult);
-      assertSpyCall(inspectFn, 0, { args: [value] });
+      expect(inspectFn.mock.calls[0]).toEqual([value]);
     });
 
     test("inspectErr should not call function and return self", () => {
-      const inspectErrFn = spy((_e: string) => {});
+      const inspectErrFn = mock((_e: string) => {});
       const result = okResult.inspectErr(inspectErrFn);
       expect(result).toBe(okResult);
-      assertSpyCalls(inspectErrFn, 0);
+      expect(inspectErrFn).toHaveBeenCalledTimes(0);
     });
 
     test("expect should return the value", () => {
@@ -121,9 +119,9 @@ describe("Result", () => {
     });
 
     test("unwrapOrElse should return the value", () => {
-      const elseFn = spy((_err: string) => "default");
+      const elseFn = mock((_err: string) => "default");
       expect(okResult.unwrapOrElse(elseFn)).toBe(value);
-      assertSpyCalls(elseFn, 0);
+      expect(elseFn).toHaveBeenCalledTimes(0);
     });
 
     test("and should return the other result if Ok", () => {
@@ -175,8 +173,8 @@ describe("Result", () => {
       const okResultInstance: Result<number, string> = Ok(okValue);
 
       test("should execute the Ok handler", () => {
-        const okHandler = spy((v: number) => `Ok value: ${v}`);
-        const errHandler = spy((e: string) => `Err value: ${e}`);
+        const okHandler = mock((v: number) => `Ok value: ${v}`);
+        const errHandler = mock((e: string) => `Err value: ${e}`);
 
         const matchResult = okResultInstance.match({
           Ok: okHandler,
@@ -184,9 +182,9 @@ describe("Result", () => {
         });
 
         expect(matchResult).toBe(`Ok value: ${okValue}`);
-        assertSpyCalls(okHandler, 1);
-        assertSpyCall(okHandler, 0, { args: [okValue] });
-        assertSpyCalls(errHandler, 0);
+        expect(okHandler).toHaveBeenCalledTimes(1);
+        expect(okHandler.mock.calls[0]).toEqual([okValue]);
+        expect(errHandler).toHaveBeenCalledTimes(0);
       });
 
       test("should return the correct type from the Ok handler", () => {
@@ -297,37 +295,37 @@ describe("Result", () => {
     });
 
     test("map should not apply function and return self", () => {
-      const mapFn = spy((val: string) => val.length);
+      const mapFn = mock((val: string) => val.length);
       const mapped = errResult.map(mapFn);
       expect(mapped.isErr()).toBe(true);
       expect(mapped.err().unwrap()).toBe(error);
-      assertSpyCalls(mapFn, 0);
+      expect(mapFn).toHaveBeenCalledTimes(0);
     });
 
     test("mapErr should apply function and wrap result in Err", () => {
-      const mapErrFn = spy((err: string) => `Error: ${err}`);
+      const mapErrFn = mock((err: string) => `Error: ${err}`);
       const mappedErr = errResult.mapErr(mapErrFn);
       expect(mappedErr.isErr()).toBe(true);
       const expectedError = `Error: ${error}`;
       expect(mappedErr.unwrapErr()).toBe(expectedError);
-      assertSpyCall(mapErrFn, 0, { args: [error] });
+      expect(mapErrFn.mock.calls[0]).toEqual([error]);
     });
 
     test("andThen should not apply function and return self", () => {
-      const andThenFn = spy((val: string) => Ok(val.length));
+      const andThenFn = mock((val: string) => Ok(val.length));
       const andThenResult = errResult.andThen(andThenFn);
       expect(andThenResult.isErr()).toBe(true);
       expect(andThenResult.err().unwrap()).toBe(error);
-      assertSpyCalls(andThenFn, 0);
+      expect(andThenFn).toHaveBeenCalledTimes(0);
     });
 
     test("orElse should apply function returning Result", () => {
-      const orElseFn = spy((err: string) => Ok(`Recovered from ${err}`));
+      const orElseFn = mock((err: string) => Ok(`Recovered from ${err}`));
       const orElseResult = errResult.orElse(orElseFn);
       const expectedValue = `Recovered from ${error}`;
       expect(orElseResult.isOk()).toBe(true);
       expect(orElseResult.unwrap()).toBe(expectedValue);
-      assertSpyCall(orElseFn, 0, { args: [error] });
+      expect(orElseFn.mock.calls[0]).toEqual([error]);
     });
 
     test("isOkAnd should return false", () => {
@@ -343,33 +341,33 @@ describe("Result", () => {
     });
 
     test("mapOr should return the default value", () => {
-      const mapFn = spy((val: string) => val.length);
+      const mapFn = mock((val: string) => val.length);
       const defaultValue = 99;
       expect(errResult.mapOr(defaultValue, mapFn)).toBe(defaultValue);
-      assertSpyCalls(mapFn, 0);
+      expect(mapFn).toHaveBeenCalledTimes(0);
     });
 
     test("mapOrElse should apply error function and return the result", () => {
-      const okFn = spy((val: string) => `Success length: ${val.length}`);
-      const errFn = spy((err: string) => `Error was: ${err}`);
+      const okFn = mock((val: string) => `Success length: ${val.length}`);
+      const errFn = mock((err: string) => `Error was: ${err}`);
       const expected = `Error was: ${error}`;
       expect(errResult.mapOrElse(errFn, okFn)).toBe(expected);
-      assertSpyCall(errFn, 0, { args: [error] });
-      assertSpyCalls(okFn, 0);
+      expect(errFn.mock.calls[0]).toEqual([error]);
+      expect(okFn).toHaveBeenCalledTimes(0);
     });
 
     test("inspect should not call function and return self", () => {
-      const inspectFn = spy((_v: string) => {});
+      const inspectFn = mock((_v: string) => {});
       const result = errResult.inspect(inspectFn);
       expect(result).toBe(errResult);
-      assertSpyCalls(inspectFn, 0);
+      expect(inspectFn).toHaveBeenCalledTimes(0);
     });
 
     test("inspectErr should call function and return self", () => {
-      const inspectErrFn = spy((_e: string) => {});
+      const inspectErrFn = mock((_e: string) => {});
       const result = errResult.inspectErr(inspectErrFn);
       expect(result).toBe(errResult);
-      assertSpyCall(inspectErrFn, 0, { args: [error] });
+      expect(inspectErrFn.mock.calls[0]).toEqual([error]);
     });
 
     test("expect should throw with message", () => {
@@ -384,10 +382,10 @@ describe("Result", () => {
     });
 
     test("unwrapOrElse should call function and return its result", () => {
-      const elseFn = spy((err: string) => `Computed default: ${err.length}`);
+      const elseFn = mock((err: string) => `Computed default: ${err.length}`);
       const expected = `Computed default: ${error.length}`;
       expect(errResult.unwrapOrElse(elseFn)).toBe(expected);
-      assertSpyCall(elseFn, 0, { args: [error] });
+      expect(elseFn.mock.calls[0]).toEqual([error]);
     });
 
     test("and should return self if Err", () => {
@@ -427,8 +425,8 @@ describe("Result", () => {
       const errResultInstance: Result<number, string> = Err(errValue);
 
       test("should execute the Err handler", () => {
-        const okHandler = spy((v: number) => `Ok value: ${v}`);
-        const errHandler = spy((e: string) => `Err value: ${e}`);
+        const okHandler = mock((v: number) => `Ok value: ${v}`);
+        const errHandler = mock((e: string) => `Err value: ${e}`);
 
         const matchResult = errResultInstance.match({
           Ok: okHandler,
@@ -436,9 +434,9 @@ describe("Result", () => {
         });
 
         expect(matchResult).toBe(`Err value: ${errValue}`);
-        assertSpyCalls(errHandler, 1);
-        assertSpyCall(errHandler, 0, { args: [errValue] });
-        assertSpyCalls(okHandler, 0);
+        expect(errHandler).toHaveBeenCalledTimes(1);
+        expect(errHandler.mock.calls[0]).toEqual([errValue]);
+        expect(okHandler).toHaveBeenCalledTimes(0);
       });
 
       test("should return the correct type from the Err handler", () => {
@@ -524,7 +522,7 @@ describe("Result", () => {
     });
 
     test("should use errorTransform function if provided", () => {
-      const transform = spy((err: unknown) => ({
+      const transform = mock((err: unknown) => ({
         message: `Transformed: ${
           err instanceof Error ? err.message : String(err)
         }`,
@@ -538,7 +536,7 @@ describe("Result", () => {
         message: "Transformed: Original error",
         code: 500,
       });
-      assertSpyCalls(transform, 1);
+      expect(transform).toHaveBeenCalledTimes(1);
     });
 
     test("should return existing Ok if function returns Ok", () => {
@@ -584,7 +582,7 @@ describe("Result", () => {
     });
 
     test("should use errorTransform function if provided for rejection", async () => {
-      const transform = spy((err: unknown) => ({
+      const transform = mock((err: unknown) => ({
         message: `Async Transformed: ${
           err instanceof Error ? err.message : String(err)
         }`,
@@ -598,7 +596,7 @@ describe("Result", () => {
         message: "Async Transformed: Async Original error",
         code: 503,
       });
-      assertSpyCalls(transform, 1);
+      expect(transform).toHaveBeenCalledTimes(1);
     });
 
     test("should return existing Ok if promise resolves with Ok", async () => {
@@ -820,7 +818,8 @@ describe("Result", () => {
         );
         expect(x.flatten().unwrap().unwrap()).toBe("hello");
         expect(
-          (x.flatten() as Ok<Result<string, string>, string>).flatten()
+          (x.flatten() as Ok<Result<string, string>, string>)
+            .flatten()
             .unwrap(),
         ).toBe("hello");
       });
@@ -929,11 +928,11 @@ describe("Result.isOk / Result.isErr type guards", () => {
       expect(result.unwrap()).toEqual([2, 4, 6]);
     });
     test("should short-circuit and stop calling fn after first Err", () => {
-      const calls = spy((n: number) => (n === 2 ? Err("boom") : Ok(n)));
+      const calls = mock((n: number) => (n === 2 ? Err("boom") : Ok(n)));
       const result = Result.traverse([1, 2, 3, 4], calls);
       expect(result.isErr()).toBe(true);
       expect(result.unwrapErr()).toBe("boom");
-      assertSpyCalls(calls, 2);
+      expect(calls).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -943,7 +942,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Ok(5).map((_) => {
             throw new Error("map error");
-          })
+          }),
         ).toThrow("map error");
       });
     });
@@ -953,7 +952,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Err("oops").mapErr((_) => {
             throw new Error("mapErr error");
-          })
+          }),
         ).toThrow("mapErr error");
       });
     });
@@ -963,7 +962,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Ok(5).andThen((_) => {
             throw new Error("andThen error");
-          })
+          }),
         ).toThrow("andThen error");
       });
     });
@@ -973,7 +972,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Err("oops").orElse((_) => {
             throw new Error("orElse error");
-          })
+          }),
         ).toThrow("orElse error");
       });
     });
@@ -983,7 +982,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Ok(5).inspect((_) => {
             throw new Error("inspect error");
-          })
+          }),
         ).toThrow("inspect error");
       });
     });
@@ -993,7 +992,7 @@ describe("Result.isOk / Result.isErr type guards", () => {
         expect(() =>
           Err("oops").inspectErr((_) => {
             throw new Error("inspectErr error");
-          })
+          }),
         ).toThrow("inspectErr error");
       });
     });

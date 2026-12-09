@@ -1,7 +1,7 @@
 /**
  * Pins how the library renders a value inside its own error messages.
  *
- * `toString()` (src/utils.ts) is on the **error path**: `MatchImpl.exhaustive()`,
+ * `renderValue()` (src/utils.ts) is on the **error path**: `MatchImpl.exhaustive()`,
  * `Err.unwrap()` and `Err.expect()` all interpolate it into the thrown message.
  * If that render throws, the user loses both the diagnostic and the payload —
  * they get `TypeError: Cannot convert object to primitive value` instead of the
@@ -13,8 +13,7 @@
  *
  * @module
  */
-import { describe, test } from "@std/testing/bdd";
-import { expect } from "@std/expect";
+import { describe, expect, test } from "bun:test";
 import { Err, match, P } from "../src/index.ts";
 
 /** The documented prefix of the no-match diagnostic. */
@@ -30,14 +29,15 @@ const NO_MATCH = "No pattern matched the value";
  */
 const neverMatches = (value: unknown) =>
   match(value as string)
-    .with(P.when((_v): _v is string => false), () => 1)
+    .with(
+      P.when((_v): _v is string => false),
+      () => 1,
+    )
     .exhaustive();
 
 describe("error rendering — match()", () => {
   test("exhaustive() names a plain-object payload instead of [object Object]", () => {
-    expect(() => neverMatches({ a: 1 })).toThrow(
-      `${NO_MATCH} {"a":1}.`,
-    );
+    expect(() => neverMatches({ a: 1 })).toThrow(`${NO_MATCH} {"a":1}.`);
   });
 
   test("exhaustive() serialises a nested plain object", () => {
