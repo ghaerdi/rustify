@@ -41,9 +41,5 @@ export interface BaseOptionStrategy<T> {
   >;
   unwrapOrDefault(): T;
   asSlice(): T[];
-  getOrInsert(value: T): T;
-  getOrInsertWith(f: () => T): T;
-  take(): BaseOptionStrategy<T>;
-  takeIf(predicate: (value: T) => boolean): BaseOptionStrategy<T>;
   contains(value: T): boolean;
 }

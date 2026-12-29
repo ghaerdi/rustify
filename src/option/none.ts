@@ -94,22 +94,6 @@ export class NoneStrategy<T> implements BaseOptionStrategy<T> {
   asSlice(): T[] {
     return [];
   }
-  getOrInsert(_value: T): T {
-    throw new Error(
-      "Cannot call getOrInsert on NoneStrategy — use OptionImpl.getOrInsert instead.",
-    );
-  }
-  getOrInsertWith(_f: () => T): T {
-    throw new Error(
-      "Cannot call getOrInsertWith on NoneStrategy — use OptionImpl.getOrInsertWith instead.",
-    );
-  }
-  take(): BaseOptionStrategy<T> {
-    return this;
-  }
-  takeIf(_predicate: (value: T) => boolean): BaseOptionStrategy<T> {
-    return this;
-  }
   contains(_value: T): boolean {
     return false;
   }
