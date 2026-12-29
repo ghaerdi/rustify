@@ -87,10 +87,12 @@ one:
 import { Err, None, Ok, Option, Result, Some } from "@ghaerdi/rustify";
 import { match } from "@ghaerdi/rustify/match";
 
-type AppError = { kind: "not_found"; id: string } | {
-  kind: "io";
-  code: number;
-};
+type AppError =
+  | { kind: "not_found"; id: string }
+  | {
+      kind: "io";
+      code: number;
+    };
 
 const errLabel = (r: Result<number, AppError>) =>
   match(r)
@@ -160,7 +162,7 @@ console.log(
 
 // async — awaits and catches both sync throws and rejected promises
 const body = await Result.fromAsync(async () =>
-  (await fetch("/api/user")).json()
+  (await fetch("/api/user")).json(),
 );
 if (body.isOk()) console.log(body.unwrap());
 ```
@@ -219,28 +221,22 @@ Full API reference, `match()` guide, and worked examples live in the
 
 ## Development
 
-This project uses Bun (>= 1.2) for the runtime, the test runner, the scripts and
-the package manager. Run `bun install` once to install the dev dependencies from
-`bun.lock`, then:
+This project uses Bun for the runtime, the test runner, the scripts,
+the package manager, formatting and type-checking. Run `bun install` once to install
+the dev dependencies from `bun.lock`, then:
 
 - **Dev Environment (optional):** a `devenv` shell (`devenv.nix`) with git-hooks
   is available — `devenv test` validates the environment (hooks + type check),
   `devenv shell` enters it.
 
-- **Formatting** (Biome):
+- **Formatting** (Bun's built-in formatter, configured in `bunfig.toml`):
 
   ```bash
   bun run fmt        # rewrite
   bun run fmt:check  # verify, as CI does
   ```
 
-- **Linting:**
-
-  ```bash
-  bun run lint
-  ```
-
-- **Type Checking:**
+- **Type Checking** (Bun's built-in checker):
 
   ```bash
   bun run check

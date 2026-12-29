@@ -1,21 +1,24 @@
 ---
 name: "release-workflow"
-description: "Release a new version of this repo (rustify): semver bump, CHANGELOG entry covering ALL commits since the last tag, verification, git tag, and a DRAFT GitHub release. Publishing to JSR + npm is automated from the GitHub release via .github/workflows/publish.yml (jsr publish via the jsr CLI; npm via bun run build + trusted publishing OIDC). Use whenever the user says \"bump the version\", \"create a tag\", \"draft a release\", \"prepare a release\", \"publish to npm/JSR\", or asks about release notes/CHANGELOG for a new version."
-version: 14
+description: 'Release a new version of this repo (rustify): semver bump, CHANGELOG entry covering ALL commits since the last tag, verification, git tag, and a DRAFT GitHub release. Publishing to JSR + npm is automated from the GitHub release via .github/workflows/publish.yml (jsr publish via the jsr CLI; npm via bun run build + trusted publishing OIDC). Use whenever the user says "bump the version", "create a tag", "draft a release", "prepare a release", "publish to npm/JSR", or asks about release notes/CHANGELOG for a new version.'
+version: 15
 created: "2026-08-10"
-updated: "2026-12-09"
+updated: "2026-12-29"
 ---
 
 ## When to Use
+
 Trigger when the user asks to bump the version, create a tag, draft/prepare a release, write release notes, or update the CHANGELOG for a new version of this package. Also when about to publish to npm or JSR and a tag/release is needed first.
 
 ## Procedure
+
 1. Write release notes to .release-notes.md from the CHANGELOG entry with the CONSISTENT v2.1.x format + EMOJI section headers: `awk '/^## v<version>$/,/^## v<previous>$/' CHANGELOG.md | sed '$d' | sed '1s/^## v<version>$/# Release Notes - v<version>/; s/^### New Features$/## ✨ New Features/; s/^### Improvements$/## 🚀 Improvements/; s/^### Documentation$/## 📚 Documentation/; s/^### Tests$/## ✅ Tests/; s/^### Refactoring$/## 🔧 Refactoring/; s/^### /## /'`, then: gh release create v<version> --title "v<version>" --notes-file .release-notes.md --draft. Then rm .release-notes.md. NEVER mirror the raw CHANGELOG — the notes must start with `# Release Notes - v<version>` and use emoji `##` section headers (the CHANGELOG itself stays plain).
 2. Rewrite the generated base as a hand-written NARRATIVE per the release-notes skill (.agents/skills/release-notes): fixed section order with 🔄 Upgrade Guide LAST, no 'previously' references, minimal Upgrade Guide with npm install snippet, honest-but-practical Breaking Changes. Subsequent edits to the draft go through `gh release view <ver> --json body -q .body > .release-notes.md` + `gh release edit <ver> --notes-file .release-notes.md` — do NOT regenerate from the CHANGELOG after the initial draft.
 3. Publishing happens via .github/workflows/publish.yml, triggered by the `release: published` event — i.e. only when the GitHub release is actually published (marked live), NOT on tag push. A `verify` job type-checks, tests and builds the npm artifact from the tagged tree first; then two jobs run in parallel: **JSR** (`jsr publish`, the `jsr` CLI as a dev dependency — no Deno CLI) and **npm**. JSR's publish is what generates the SLSA provenance statement on jsr.io. There is NO prerelease-skip guard: GitHub prerelease releases publish too, but the semver prerelease label (e.g. `2.2.1-beta.1`) keeps the version out of JSR's `latest`. Verify the Publish run succeeds after publishing the release; do NOT publish locally (a local `jsr publish` with browser auth produces NO provenance). One-time prerequisite: the package must be linked to the GitHub repo in JSR package settings (jsr.io → package → Settings → Link repository). The `jsr` CLI refuses a dirty working tree, an error you will only see locally (CI checks out clean) — `bun run jsr:check` passes `--allow-dirty` for that reason.
 4. The npm job (`.github/workflows/publish.yml`): (a) runs `bun run build` to compile `npm/` with `tsc` and bundle the ESM entries with esbuild (webpack/Next.js SSR compat — see the `npm-esm-bundling` skill; reads version from package.json), (b) publishes with `--tag` derived from the release tag's semver pre-release label (`v2.2.1-beta.1` → `beta` tag, stable → `latest`). npm uses trusted publishing (OIDC), configured once on npmjs.com (package Settings → Trusted publishing: ghaerdi/rustify/publish.yml, action `npm publish`) — no NPM_TOKEN secret. Requires npm CLI >= 11.5.1 (the workflow's "Upgrade npm" step installs `npm@11`; Node 22's bundled npm 10 cannot do the OIDC exchange and fails with a 404).
 
 ## Pitfalls
+
 - The CHANGELOG entry MUST cover ALL commits since the last tag — run `git log --oneline <last-tag>..HEAD` and inspect each commit's diff (git show --stat) to describe it accurately. The user explicitly corrected this once: a 2.1.2 entry that only mentioned the most recent commit was wrong.
 - Keep `package.json` and `jsr.json` versions in sync — bump both. `test/package_exports.test.ts` fails if they disagree, and the workflow's version guard compares `package.json` against the git tag.
 - Check push state before tagging: `git rev-list --left-right --count origin/main...HEAD` must be '0 0'. Fetch first.
@@ -35,9 +38,10 @@ Trigger when the user asks to bump the version, create a tag, draft/prepare a re
 - When auditing several releases for consistency, fetch release bodies with `gh release view --json name,body -q` — a for-loop piping releases into awk + node reading stdin broke on env injection.
 
 ## Verification
+
 1. `package.json` and `jsr.json` both show the new version.
 2. CHANGELOG.md has an entry covering every commit in `git log <last-tag>..HEAD`.
-3. `bun run check`, `bun run test` (which runs `jsr publish --dry-run`), `bun run lint` and `bun run test:artifact` pass.
+3. `bun run check`, `bun run test` (which runs `jsr publish --dry-run`), `bun run fmt:check` and `bun run test:artifact` pass.
 4. git tag v<version> exists on origin (git ls-remote --tags origin | grep v<version>).
 5. gh release list shows v<version> as Draft, and the previous version is still Latest.
 6. After a release is published: `gh run list --workflow=publish.yml` shows the `Verify tagged tree`, `Publish to JSR` and `Publish to npm` jobs succeeding; the version appears on JSR (jsr.io) and on npm (`npm view @ghaerdi/rustify versions`), with the correct npm dist-tag (`beta` for a pre-release, `latest` for stable).

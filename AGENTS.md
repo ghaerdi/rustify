@@ -13,11 +13,11 @@ published npm artifact stays Node-compatible (ESM + CommonJS,
 
 ## Commands
 
-- `bun run check` — type-check all source and tests (`tsc -p tsconfig.json`)
+- `bun run check` — type-check all source and tests (`bun check`)
 - `bun run test` — run the full test suite (`bun test`); includes the JSR
   publish-set guard, which runs `jsr publish --dry-run`
-- `bun run fmt` / `bun run fmt:check` — format / format check (Biome)
-- `bun run lint` — lint (Biome)
+- `bun run fmt` / `bun run fmt:check` — format / format check (Bun's built-in
+  formatter; settings live in `bunfig.toml`)
 - `bun run build` — build the npm artifact (`npm/`) from `src/` with `tsc` +
   esbuild — see below
 - `bun run test:artifact` — build, then check the artifact's entry points under
@@ -42,8 +42,8 @@ and is independent of `package.json`; `test/package_exports.test.ts` fails if th
 two export maps or the two versions disagree.
 
 Tests and checks run natively under Bun; `bun install` installs the dev
-dependencies (`typescript`, `esbuild`, `@biomejs/biome`, `@types/bun`, `jsr`)
-from `bun.lock` into a gitignored `node_modules/`.
+dependencies (`typescript`, `esbuild`, `@types/bun`, `jsr`) from `bun.lock`
+into a gitignored `node_modules/`.
 
 ## Layout
 
@@ -81,12 +81,13 @@ test/
   keep mocks as `mock(fn)` and assert with `expect(fn).toHaveBeenCalledTimes(n)`
   / `expect(fn.mock.calls[0]).toEqual([...])`). Compile-time assertions use
   `assertType`/`IsExact` from `test/support/assert_type.ts`.
-- Biome owns formatting, linting and import order; the rules that are off
-  (`noExplicitAny`, `noNonNullAssertion`, `noConstructorReturn`) are deliberate —
-  see `biome.json` and the comments at the sites that need them.
-- Commits run devenv git-hooks (alejandra, deadnix, biome, tsc) — hooks live in
+- Formatting and import order are owned by Bun's built-in formatter
+  (`bun fmt`); settings live in `bunfig.toml`. Bun has no linter, so there are no
+  lint rules to tune.
+- Commits run devenv git-hooks (alejandra, deadnix, fmt, check) — hooks live in
   `devenv.nix`; the generated `.pre-commit-config.yaml` is not hand-edited. The
-  hooks run the tools from `node_modules`, so `bun install` must have run.
+  check hook still needs `node_modules` for type declarations and the build
+  toolchain, so `bun install` must have run.
 - `package.json` keywords mirror the GitHub repo topics 1:1 (same token set; GH
   topics are kebab-case). `scripts/build_npm.ts` ships them verbatim to the npm
   `keywords` field, so edit package.json, then `gh api .../topics` to keep

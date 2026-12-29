@@ -13,10 +13,10 @@ published npm artifact stays Node-compatible (ESM + CommonJS,
 
 ## Commands
 
-- `bun run check` — type-check all source and tests (`tsc -p tsconfig.json`)
+- `bun run check` — type-check all source and tests (`bun check`)
 - `bun run test` — run the full test suite (`bun test`)
-- `bun run fmt` / `bun run fmt:check` — format / format check (Biome)
-- `bun run lint` — lint (Biome)
+- `bun run fmt` / `bun run fmt:check` — format / format check (Bun's built-in
+  formatter; settings live in `bunfig.toml`)
 - `bun run build` — build the npm artifact (`npm/`) with `tsc` + esbuild
 - `bun run jsr:check` / `bun run jsr:publish` — JSR dry-run / publish (`jsr`
   CLI, not Deno)

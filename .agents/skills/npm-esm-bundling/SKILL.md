@@ -1,9 +1,9 @@
 ---
 name: "npm-esm-bundling"
 description: "This repo's npm package ships webpack/Next.js-SSR-safe ESM. Trigger when working on scripts/build_npm.ts, when a Next.js/webpack consumer reports `__webpack_modules__[moduleId] is not a function` against @ghaerdi/rustify, or when revisiting how the npm artifact is produced. Covers why the tsc-emitted ESM `export *` re-export chain breaks webpack SSR, the esbuild bundling + per-file pruning + `files` allowlist in the build script, and how to verify the tarball."
-version: 3
+version: 4
 created: "2026-08-15"
-updated: "2026-12-09"
+updated: "2026-12-29"
 ---
 
 ## When to Use
@@ -21,7 +21,7 @@ updated: "2026-12-09"
 5. Phase 3 — bundling orphans the per-file ESM `.js` modules (nothing imports them anymore). Prune every `.js` under `npm/esm/` that is not a bundled entry; keep all `.d.ts` (the entry `.d.ts` still re-exports types from them) and keep the whole `npm/script/` tree, which is live because unbundled CJS requires its siblings.
 6. The published manifest is generated, not copied: `files: ["esm/", "script/", "LICENSE", "README.md"]` (allowlist, so stray source/artifacts never ship — npm always adds package.json), `main`/`module`, `engines: { node: ">=18" }`, and `exports` passed through verbatim from the repo `package.json`. Metadata — `name`, `version`, `description`, `keywords`, `author`, `repository`, `bugs`, `license` — is copied from that same file, so edit package.json, never the script's field list.
 7. No `types` condition in `exports`: each entry's `.d.ts` sits beside its `.js`, so TypeScript picks the ESM or CJS declarations matching the condition it resolved. Declaring one `types` target for both would hand `require` consumers ESM declarations and produce TS1479.
-8. Dev dependencies (`typescript`, `esbuild`, `@biomejs/biome`, `@types/bun`) live in `package.json` and are installed by `bun install` into a gitignored `node_modules/`; `bun.lock` pins them.
+8. Dev dependencies (`typescript`, `esbuild`, `@types/bun`, `jsr`) live in `package.json` and are installed by `bun install` into a gitignored `node_modules/`; `bun.lock` pins them. Formatting and type-checking use Bun's built-ins (`bun fmt`, `bun check`), not packages.
 9. Verify: `bun run test:artifact` (builds, then runs `test/consumer/cross_entry.check.mjs` under Node), then `cd npm && npm pack --dry-run` — confirm dead ESM `.js` are gone, the tarball is ~64 files, and no `src/`/lockfiles slip in.
 
 ## Pitfalls

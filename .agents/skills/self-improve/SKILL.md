@@ -1,9 +1,9 @@
 ---
 name: "self-improve"
 description: "Keep this repo's documentation in sync with the code and capture reusable patterns from each working session. Trigger whenever the user asks to update documentation, improve docs, run self-improve, 'learn from this session', sync or create README.md / AGENTS.md, fix or add JSDoc, or save a working pattern as a skill. Also trigger proactively at the end of any session that produced meaningful changes (API additions, refactors, migrations, convention shifts, user corrections) and when existing docs or skills reference stale tooling (e.g. 'deno test' or 'jsr.json' after the Deno→Bun migration). Do NOT wait for the user to spell out 'self-improve' — if docs are out of date with the code you just changed, this skill applies."
-version: 3
+version: 4
 created: "2026-08-12"
-updated: "2026-08-12"
+updated: "2026-12-29"
 ---
 
 ## What This Skill Does
@@ -17,7 +17,7 @@ what the code actually became, and capture what the session taught:
 4. **Skills** (`.agents/skills/<name>/SKILL.md`) — extract reusable procedures
    from the session; create new skills or update stale ones.
 
-The goal is not more documentation — it's *truthful* documentation. A doc that
+The goal is not more documentation — it's _truthful_ documentation. A doc that
 lies about the code (stale commands, removed exports, outdated conventions)
 costs every future session more than missing docs do. Every edit here should
 either fix a lie or record a real, reusable lesson.
@@ -71,7 +71,7 @@ Do not sweep the whole repo.
 - Update when the session changed: commands, repo layout, conventions, or
   release process. This file is the single onboarding source for future
   agents — stale commands here actively mislead.
-- If the session established a *new* convention (naming, error handling,
+- If the session established a _new_ convention (naming, error handling,
   testing style, module layout), record it here AND consider whether it
   deserves its own skill (duty 4).
 - Keep it short: commands, layout, conventions, pointers. One screen or less
@@ -87,7 +87,7 @@ Do not sweep the whole repo.
   `@example` on user-facing methods; `{@link}` cross-references; `@template`
   for generics; `@inheritDoc` on implementation methods; `@module` on
   entrypoints (`src/index.ts`, `src/<mod>/index.ts`).
-- Fix JSDoc that is now *wrong* (changed behavior, renamed params) before
+- Fix JSDoc that is now _wrong_ (changed behavior, renamed params) before
   adding new blocks.
 - Full-coverage sweeps are a separate concern — that is the
   documentation-coverage job, not this one.
@@ -120,14 +120,17 @@ updated: "YYYY-MM-DD"
 ---
 
 ## When to Use
+
 ## Procedure
+
 ## Pitfalls
+
 ## Verification
 ```
 
-  Bump `version` and set `updated` whenever you edit an existing skill.
-  Procedure steps are ordered; pitfalls are concrete failure modes; verification
-  lists the exact commands that prove the skill worked.
+Bump `version` and set `updated` whenever you edit an existing skill.
+Procedure steps are ordered; pitfalls are concrete failure modes; verification
+lists the exact commands that prove the skill worked.
 
 - Prefer one skill per concern. If a new skill overlaps an existing one, extend
   the existing one instead of adding a near-duplicate.
@@ -151,15 +154,15 @@ When the session changed a pattern, update both. Current baseline:
 - All relative imports use explicit `.ts` extensions.
 - Tests: `test/<mod>.test.ts`, `describe`/`test`/`expect`/`mock` from
   `bun:test`; compile-time assertions via `test/support/assert_type.ts`.
-- Commands: `bun run check`, `bun run test`, `bun run fmt:check`, `bun run lint`,
+- Commands: `bun run check`, `bun run test`, `bun run fmt:check`,
   `bun run build`, `bun run jsr:check`.
 
 ## Verification
 
 Before declaring done:
 
-1. `bun run fmt:check`, `bun run lint`, `bun run check`, `bun run test` — all
-   green (docs can break type-checking via imports/examples).
+1. `bun run fmt:check`, `bun run check`, `bun run test` — all green (docs can
+   break type-checking via imports/examples).
 2. `git diff` reviewed — only intended doc changes, no unrelated churn.
 3. No stale tooling references in what you touched: grep for `deno`, `jsr`,
    `dnt`, `@std/` in README.md, AGENTS.md, and `.agents/skills/`; fix hits that
