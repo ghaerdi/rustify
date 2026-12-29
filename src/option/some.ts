@@ -113,18 +113,6 @@ export class SomeStrategy<T> implements BaseOptionStrategy<T> {
   asSlice(): T[] {
     return [this.#value];
   }
-  getOrInsert(_value: T): T {
-    return this.#value;
-  }
-  getOrInsertWith(_f: () => T): T {
-    return this.#value;
-  }
-  take(): BaseOptionStrategy<T> {
-    return this;
-  }
-  takeIf(_predicate: (value: T) => boolean): BaseOptionStrategy<T> {
-    return this;
-  }
   contains(value: T): boolean {
     return (
       this.#value === value ||
