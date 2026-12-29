@@ -1,20 +1,20 @@
-{
-  pkgs,
-  config,
-  ...
-}: {
+{pkgs, ...}: {
   # Bun runs the code, the tests, the scripts and the package manager. Linting,
   # formatting and type-checking come from the lockfile (`bun install`), not
   # from nix, so a local check is byte-identical to CI.
-  packages = [pkgs.bun];
+  packages = [pkgs.git pkgs.worktrunk];
 
-  languages.nix = {
-    enable = true;
-    lsp.enable = true;
-    lsp.package = pkgs.nil;
+  languages = {
+    nix = {
+      enable = true;
+      lsp.enable = true;
+      lsp.package = pkgs.nil;
+    };
+    javascript = {
+      enable = true;
+      bun.enable = true;
+    };
   };
-
-  scripts.check.exec = "bun run check";
 
   enterShell = ''
     if [ ! -d node_modules ]; then
