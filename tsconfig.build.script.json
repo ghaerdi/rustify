@@ -9,7 +9,6 @@
     "outDir": "npm/script",
     "rootDir": "src",
     "module": "CommonJS",
-    "moduleResolution": "Node10",
     "rewriteRelativeImportExtensions": true,
     "types": []
   },

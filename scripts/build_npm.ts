@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   copyFile,
   mkdir,
@@ -8,10 +9,10 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
 import { build as esbuild, stop as esbuildStop } from "esbuild";
-import * as ts from "typescript";
 
 /**
  * Builds the npm artifact in `npm/`: ESM under `esm/`, CommonJS under
@@ -76,44 +77,28 @@ for (const [subpath, targets] of Object.entries(exportsMap)) {
   entries.push({ subpath, esm: `npm/${targets.import.slice(2)}` });
 }
 
+const require = createRequire(import.meta.url);
+const tscBin = join(
+  dirname(require.resolve("typescript/package.json")),
+  "bin",
+  "tsc",
+);
+
 /**
- * Emits one `tsconfig.build.*.json` project, failing on any diagnostic so a
- * type error can never reach the published artifact.
+ * Emits one `tsconfig.build.*.json` project by invoking `tsc`, failing on a
+ * non-zero exit so a type error can never reach the published artifact.
+ * `noEmitOnError` in both build configs guarantees nothing is written on
+ * diagnostics. (TypeScript 7 no longer exposes the classic in-process compiler
+ * API from the package root.)
  */
 function emitProject(configPath: string): void {
-  const parsed = ts.getParsedCommandLineOfConfigFile(
-    configPath,
-    {},
-    {
-      ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-        throw new Error(
-          ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
-        );
-      },
-    },
-  );
-  if (!parsed) throw new Error(`could not read ${configPath}`);
-
-  const program = ts.createProgram({
-    rootNames: parsed.fileNames,
-    options: parsed.options,
+  const result = spawnSync(process.execPath, [tscBin, "-p", configPath], {
+    stdio: "inherit",
   });
-  const result = program.emit();
-  const diagnostics = [
-    ...ts.getPreEmitDiagnostics(program),
-    ...result.diagnostics,
-  ];
-  if (diagnostics.length > 0) {
-    throw new Error(
-      ts.formatDiagnosticsWithColorAndContext(diagnostics, {
-        getCanonicalFileName: (fileName) => fileName,
-        getCurrentDirectory: ts.sys.getCurrentDirectory,
-        getNewLine: () => ts.sys.newLine,
-      }),
-    );
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`${configPath}: tsc exited with status ${result.status}`);
   }
-  if (result.emitSkipped) throw new Error(`${configPath}: emit was skipped`);
 }
 
 await rm("npm", { recursive: true, force: true });
