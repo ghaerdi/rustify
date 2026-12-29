@@ -1,126 +1,8 @@
 # Changelog
 
-## 2.4.0-beta.4
+## 2.4.0
 
-### Toolchain
-
-- **TypeScript upgraded to 7.1.2.** The npm build no longer uses the in-process
-  compiler API (`createProgram`, `getPreEmitDiagnostics`), which TypeScript 7
-  removed from the package root. `scripts/build_npm.ts` now invokes the local
-  `tsc` binary for each `tsconfig.build.*.json` project and relies on
-  `noEmitOnError` to keep diagnostics out of the artifact.
-- **`tsconfig.build.script.json` drops `moduleResolution: "Node10"`,** which
-  TypeScript 7 removed; the CommonJS pass uses the default resolution instead.
-- **Type-check and build are several times faster.** On this repository,
-  TypeScript 7 compiles roughly 8–10× faster than TypeScript 5.9.
-
-## 2.4.0-beta.3
-
-### Toolchain
-
-- **Formatting and type-checking moved to Bun's built-ins.** `bun fmt`
-  (configured in `bunfig.toml` to match the former Biome settings, including
-  import sorting) replaces `biome format`, and `bun check` replaces
-  `tsc -p tsconfig.json` for `bun run check`. Biome is removed:
-  `@biomejs/biome`, `biome.json` and the `bun run lint` script are gone — Bun
-  ships no linter, so there is no lint step in local scripts or CI. TypeScript
-  remains a dev dependency for `scripts/build_npm.ts`.
-- **The source was reformatted once by Bun's formatter.** Layout only — the
-  library's public surface and behaviour are unchanged, and stale Biome
-  suppressions were dropped.
-- **devenv and CI use the same commands.** The git-hooks switch from
-  `biome`/`tsc` to `fmt`/`check`; `devenv.nix` moves Bun into the `javascript`
-  language module and adds `git` and `worktrunk` to the shell. CI drops the lint
-  step.
-
-### Documentation
-
-- README and AGENTS.md (plus the project skills) now reference `bun fmt` /
-  `bun check` and the `bunfig.toml` formatter config in place of Biome.
-
-### Tests
-
-- Added `Option.takeIf` coverage for predicate error propagation: a throwing
-  predicate propagates the error without mutating the option, and `None` skips
-  the predicate entirely.
-
-## 2.4.0-beta.2
-
-### Toolchain
-
-- **The repository is migrated from Deno to Bun.** Bun is now the runtime, the
-  test runner, the script runner and the package manager. Nothing in `src/`
-  changed behaviour: the sources were already runtime-agnostic TypeScript, and
-  the published artifact still supports Node (`import` **and** `require`,
-  `engines.node >= 18` — declared once in the repo `package.json` and passed
-  through by the build, which fails rather than shipping an artifact without it).
-
-  | Concern       | Before                       | After                                     |
-  | ------------- | ---------------------------- | ----------------------------------------- |
-  | Config        | `deno.json`, `deno.lock`     | `package.json`, `bun.lock`, `tsconfig.*`  |
-  | JSR surface   | `deno.json` exports/publish  | `jsr.json`                                |
-  | Type check    | `deno check src/ test/`      | `bun run check` (`tsc`)                   |
-  | Tests         | `deno test` (`@std/testing`) | `bun run test` (`bun:test`)               |
-  | Format / lint | `deno fmt`, `deno lint`      | `bun run fmt`, `bun run lint` (Biome)     |
-  | npm artifact  | `@deno/dnt` + esbuild        | `tsc` + esbuild (`scripts/build_npm.ts`)  |
-  | JSR publish   | `deno publish`               | `jsr publish` (`jsr` CLI)                 |
-
-  The npm build is now repo code rather than a third-party compiler wrapper: it
-  derives its entry points from the `exports` map in `package.json` and emits ESM
-  (`esm/`), CommonJS (`script/`) and declarations for both. The ESM entries are
-  still bundled into one self-contained file each for webpack/Next.js SSR
-  compatibility, and the per-file ESM modules the bundles inline are still
-  pruned.
-- **JSR publishing continues, without Deno.** The JSR surface moved from
-  `deno.json` into its own `jsr.json` (source paths and the `publish.include`
-  allowlist), and publishing now runs through the `jsr` CLI — a dev dependency,
-  so `bun run jsr:publish` and `jsr publish --dry-run` need no Deno install. The
-  publish workflow still publishes both registries from a released tag, in
-  parallel, behind the same `verify` gate.
-- **`package.json` no longer ships in the JSR tarball.** Its `exports` map points
-  at `./esm/*.js` and `./script/*.js`, which only exist in the npm build, so a
-  JSR consumer would have received a manifest naming files absent from the
-  tarball; JSR resolves the package through `jsr.json`, which already carries the
-  name, version, license, exports and `publish.include`. The published set is
-  now 22 paths — the 18 files under `src/` plus four root files (`CHANGELOG.md`,
-  `jsr.json`, `LICENSE`, `README.md`) — and `test/publish_set.test.ts` asserts
-  exactly that set, so reintroducing the manifest turns the suite red.
-- **CI builds the artifact on every change.** The npm artifact is produced by
-  repo code now, so `ci.yml` builds it and runs the entry-point check on every
-  push and pull request instead of leaving breakage to a release. Both workflows
-  run the toolchain out of `bun.lock`, so CI and a local `bun run check` agree.
-- **One repo-wide reformat.** Formatting moved from `deno fmt` to Biome, and 43
-  files were reflowed: import order, line wrapping of conditional types, call
-  arguments and object literals. Layout only — no expression, type or comment
-  in the library changed.
-- **The published tarball is slightly slimmer**, with no change to its public
-  surface: `esm/utils.js` (unreferenced once the entries are bundled) is no
-  longer shipped, and the declarations now reference `./x.js` instead of
-  `./x.ts` — the source `.ts` specifiers were never resolvable by a consumer's
-  type check.
-- The internal value renderer in `src/utils.ts` is renamed `toString` →
-  `renderValue`. It is `@internal` and not part of the exported API; the rename
-  keeps Biome's `noShadowRestrictedNames` rule enabled. No `import` or method
-  in the public API is affected.
-
-### Tests
-
-- The suite runs on `bun:test` (652 tests). `@std/testing/bdd`,
-  `@std/expect`, `@std/testing/mock` and `@std/testing/types` are replaced by
-  `describe`/`test`/`expect`/`mock` from `bun:test` and two local helpers in
-  `test/support/` (`assertType`/`IsExact`, and the `*.md` import declaration).
-- `test/publish_set.test.ts` now drives the `jsr` CLI instead of `deno publish`
-  and asserts the exact publish set against a **clean** tree: the spawn omits
-  `--allow-dirty`, so a green run means the committed content is what would ship
-  (the interactive `bun run jsr:check` keeps the flag).
-  `test/package_exports.test.ts` guards **both** export maps — `jsr.json` and
-  `package.json` must list the same subpaths, point at the same source files,
-  and carry the same version.
-- `test/consumer/cross_entry.check.mjs` (`bun run test:artifact`) additionally
-  asserts that every exported subpath ships a module **and** a declaration in
-  both trees, and that no declaration references a `.ts` file.
-
-## 2.4.0-beta.1
+_(Folds the four pre-release entries `2.4.0-beta.1` … `2.4.0-beta.4`.)_
 
 ### New Features
 
@@ -128,10 +10,9 @@
   case, without nesting `match` chains:
 
   ```typescript
-  type AppError = { kind: "not_found"; id: string } | {
-    kind: "io";
-    code: number;
-  };
+  type AppError =
+    | { kind: "not_found"; id: string }
+    | { kind: "io"; code: number };
 
   match(r)
     .with(Result.ok, (v) => `ok: ${v}`)
@@ -142,23 +23,13 @@
 
   Each case removes the variants it covers from the exhaustiveness accounting,
   so `.exhaustive()` names the variant you forgot. Used bare — `Result.err` — it
-  matches every `Err`, exactly as before.
+  matches every `Err`. The sub-pattern form requires its argument at the type
+  level: `Result.err()` is a compile error (`TS2554`), so the two forms cannot be
+  confused.
 - **`Result.ok(sub)`** — the symmetric form for a discriminated success union:
   `.with(Result.ok({ status: "ready" }), …)` matches only the `Ok` results whose
   unwrapped value matches, and removes that variant from the accounting. `ok`
   and `err` are built by one shared factory, so they cannot drift apart.
-
-  Both markers require the sub-pattern at the type level: `Result.err()` is a
-  compile error (`TS2554`), and the bare pattern is expressed by passing
-  `Result.err` itself, so the two forms cannot be confused. A misspelled
-  sub-pattern (`{ kynd: "io" }`) still compiles — its parameter is an
-  unconstrained `<const P>(sub: P)` — but it never matches at runtime: the
-  variant it was meant to cover stays unhandled, and `.exhaustive()` reports it
-  (see Fixes).
-
-  Additive and semver-MINOR: existing `.with(Result.ok, …)` /
-  `.with(Result.err, …)` call sites compile and narrow exactly as they did
-  before — nothing to migrate.
 - **`Option.some(sub)`** — the sub-pattern form is no longer `Result`-only.
   `.with(Option.some({ status: "ready" }), …)` matches only the `Some` options
   whose unwrapped value matches, narrows the handler to that variant, and
@@ -173,37 +44,12 @@
       .exhaustive();
   ```
 
-  Used bare — `Option.some` — it matches every `Some`, exactly as before.
-  `Option.none(sub)` does not exist: `None` carries no inner value to match.
-  `Option.some`, `Result.ok` and `Result.err` are now built by one shared
-  factory (`extractPattern`, internal to the match module), so the three cannot
-  drift apart.
+  Used bare — `Option.some` — it matches every `Some`. `Option.none(sub)` does
+  not exist: `None` carries no inner value to match. `Option.some`, `Result.ok`
+  and `Result.err` are built by one shared factory (`extractPattern`, internal
+  to the match module), so the three cannot drift apart.
 
-### Changed
-
-- **The `exhaustive()` diagnostic now names the missing variant on the `Ok` and
-  `Some` sides too.** Previously an unhandled `Ok` variant reported the
-  container (`unhandled case { isOk: true }`) while an unhandled `Err` variant
-  reported the variant (`unhandled case { kind: not_found }`). It now reports
-  the discriminant in both directions:
-
-  | Input                                         | Before            | After               |
-  | --------------------------------------------- | ----------------- | ------------------- |
-  | `T` discriminated on `kind`, one variant left | `{ isOk: true }`  | `{ kind: pending }` |
-  | `T` discriminated on `type`, one variant left | `{ isOk: true }`  | `{ type: square }`  |
-  | both `T` and `E` incomplete                   | `{ isOk: true }`  | `{ kind: pending }` |
-  | `Option.some(sub)`, one variant left          | `{ __tag: some }` | `{ kind: pending }` |
-
-  Payloads whose discriminant key is not one of `type` / `kind` / `__tag` (say
-  `status`, or `code`, or a primitive) keep the container name —
-  `{ isOk: true }` / `{ __tag: some }` — because there is no discriminant to
-  name. `T = any` and `T = unknown` are likewise unchanged.
-
-  This is diagnostic text, not API: the same code still fails to compile at the
-  same call site, just with a more precise message. If you snapshot the exact
-  `TS2349` string, expect the 4 changed rows above.
-
-### Fixes
+### Bug Fixes
 
 - **The entry points now agree on identity.** `Option.isOption` and
   `Result.isResult` used `instanceof` against the bundle's own classes, so a
@@ -246,14 +92,101 @@
   so a `Some`/`Ok` holding `NaN` answers `true` for `NaN`. The rest of the
   semantics are untouched: `contains` still uses `===` (so `0` / `-0` stays
   `true`), and no coercion is introduced.
-- Sub-pattern matching is documented as what it is: **structural over the listed
-  subset**. `Result.err({ code: 13 })` matches an error carrying `code: 13` with
-  or without a discriminant, and a misspelled discriminant (`{ kynd: "io" }`)
-  never matches at runtime. Unlike a plain shape pattern, a sub-pattern does not
-  raise a targeted excess-property error for the typo, because its parameter is
-  an unconstrained `<const P>(sub: P)` rather than `Pattern<T>` — binding it to
-  `Pattern<T>` would reject the subset form entirely. `.exhaustive()` remains
-  the safety net.
+
+### Improvements
+
+- **The `exhaustive()` diagnostic now names the missing variant on the `Ok` and
+  `Some` sides too.** An unhandled `Ok` variant reported the container
+  (`unhandled case { isOk: true }`) while an unhandled `Err` variant reported the
+  variant (`unhandled case { kind: not_found }`). It now reports the discriminant
+  in both directions:
+
+  | Input                                         | Before            | After               |
+  | --------------------------------------------- | ----------------- | ------------------- |
+  | `T` discriminated on `kind`, one variant left | `{ isOk: true }`  | `{ kind: pending }` |
+  | `T` discriminated on `type`, one variant left | `{ isOk: true }`  | `{ type: square }`  |
+  | both `T` and `E` incomplete                   | `{ isOk: true }`  | `{ kind: pending }` |
+  | `Option.some(sub)`, one variant left          | `{ __tag: some }` | `{ kind: pending }` |
+
+  Payloads whose discriminant key is not one of `type` / `kind` / `__tag` (say
+  `status`, or `code`, or a primitive) keep the container name —
+  `{ isOk: true }` / `{ __tag: some }` — because there is no discriminant to
+  name. `T = any` and `T = unknown` are likewise unchanged. This is diagnostic
+  text, not API: the same code still fails to compile at the same call site,
+  just with a more precise message. If you snapshot the exact `TS2349` string,
+  expect the four changed rows above.
+
+### Toolchain
+
+- **The repository is migrated from Deno to Bun.** Bun is now the runtime, the
+  test runner, the script runner and the package manager. Nothing in `src/`
+  changed behaviour: the sources were already runtime-agnostic TypeScript, and
+  the published artifact still supports Node (`import` **and** `require`,
+  `engines.node >= 18` — declared once in the repo `package.json` and passed
+  through by the build, which fails rather than shipping an artifact without it).
+
+  | Concern       | Before                       | After                                     |
+  | ------------- | ---------------------------- | ----------------------------------------- |
+  | Config        | `deno.json`, `deno.lock`     | `package.json`, `bun.lock`, `tsconfig.*`  |
+  | JSR surface   | `deno.json` exports/publish  | `jsr.json`                                |
+  | Type check    | `deno check src/ test/`      | `bun run check` (`tsc`)                   |
+  | Tests         | `deno test` (`@std/testing`) | `bun run test` (`bun:test`)               |
+  | Format / lint | `deno fmt`, `deno lint`      | `bun run fmt`, `bun run lint` (Biome)     |
+  | npm artifact  | `@deno/dnt` + esbuild        | `tsc` + esbuild (`scripts/build_npm.ts`)  |
+  | JSR publish   | `deno publish`               | `jsr publish` (`jsr` CLI)                 |
+
+  The npm build is now repo code rather than a third-party compiler wrapper: it
+  derives its entry points from the `exports` map in `package.json` and emits ESM
+  (`esm/`), CommonJS (`script/`) and declarations for both. The ESM entries are
+  still bundled into one self-contained file each for webpack/Next.js SSR
+  compatibility, and the per-file ESM modules the bundles inline are still
+  pruned.
+- **JSR publishing continues, without Deno.** The JSR surface moved from
+  `deno.json` into its own `jsr.json` (source paths and the `publish.include`
+  allowlist), and publishing now runs through the `jsr` CLI — a dev dependency,
+  so `bun run jsr:publish` and `jsr publish --dry-run` need no Deno install. The
+  publish workflow still publishes both registries from a released tag, in
+  parallel, behind the same `verify` gate.
+- **`package.json` no longer ships in the JSR tarball.** Its `exports` map points
+  at `./esm/*.js` and `./script/*.js`, which only exist in the npm build, so a
+  JSR consumer would have received a manifest naming files absent from the
+  tarball; JSR resolves the package through `jsr.json`, which already carries the
+  name, version, license, exports and `publish.include`. The published set is
+  now 22 paths — the 18 files under `src/` plus four root files (`CHANGELOG.md`,
+  `jsr.json`, `LICENSE`, `README.md`) — and `test/publish_set.test.ts` asserts
+  exactly that set, so reintroducing the manifest turns the suite red.
+- **Formatting and type-checking moved to Bun's built-ins.** `bun fmt`
+  (configured in `bunfig.toml` to match the former Biome settings, including
+  import sorting) replaces `biome format`, and `bun check` replaces
+  `tsc -p tsconfig.json` for `bun run check`. Biome is removed:
+  `@biomejs/biome`, `biome.json` and the `bun run lint` script are gone — Bun
+  ships no linter, so there is no lint step in local scripts or CI. TypeScript
+  remains a dev dependency for `scripts/build_npm.ts`.
+- **The source was reformatted by Bun's formatter.** Layout only — the library's
+  public surface and behaviour are unchanged, and stale Biome suppressions were
+  dropped.
+- **TypeScript upgraded to 7.1.2.** The npm build no longer uses the in-process
+  compiler API (`createProgram`, `getPreEmitDiagnostics`), which TypeScript 7
+  removed from the package root. `scripts/build_npm.ts` now invokes the local
+  `tsc` binary for each `tsconfig.build.*.json` project and relies on
+  `noEmitOnError` to keep diagnostics out of the artifact.
+  `tsconfig.build.script.json` drops `moduleResolution: "Node10"`, which
+  TypeScript 7 removed; the CommonJS pass uses the default resolution instead.
+  Type-check and build are roughly 8–10× faster than TypeScript 5.9 on this
+  repository.
+- **The published tarball is slightly slimmer**, with no change to its public
+  surface: `esm/utils.js` (unreferenced once the entries are bundled) is no
+  longer shipped, and the declarations now reference `./x.js` instead of
+  `./x.ts` — the source `.ts` specifiers were never resolvable by a consumer's
+  type check.
+- The internal value renderer in `src/utils.ts` is renamed `toString` →
+  `renderValue`. It is `@internal` and not part of the exported API; the rename
+  keeps Biome's `noShadowRestrictedNames` rule enabled. No `import` or method
+  in the public API is affected.
+- **devenv and CI use the same commands.** The git-hooks switch from
+  `biome`/`tsc` to `fmt`/`check`; `devenv.nix` moves Bun into the `javascript`
+  language module and adds `git` and `worktrunk` to the shell. CI drops the lint
+  step.
 
 ### Documentation
 
@@ -268,9 +201,24 @@
   that had been spliced into the middle of another one.
 - `contains()` JSDoc now states the `NaN` exception instead of promising plain
   `===` semantics.
+- Sub-pattern matching is documented as what it is: **structural over the listed
+  subset**. `Result.err({ code: 13 })` matches an error carrying `code: 13` with
+  or without a discriminant, and a misspelled discriminant (`{ kynd: "io" }`)
+  never matches at runtime. Unlike a plain shape pattern, a sub-pattern does not
+  raise a targeted excess-property error for the typo, because its parameter is
+  an unconstrained `<const P>(sub: P)` rather than `Pattern<T>` — binding it to
+  `Pattern<T>` would reject the subset form entirely. `.exhaustive()` remains
+  the safety net.
+- README and AGENTS.md (plus the project skills) now reference `bun fmt` /
+  `bun check` and the `bunfig.toml` formatter config in place of Biome, and
+  describe the Bun commands and the repo-owned npm build.
 
 ### Tests
 
+- The suite runs on `bun:test` (**654 tests**, 0 failed). `@std/testing/bdd`,
+  `@std/expect`, `@std/testing/mock` and `@std/testing/types` are replaced by
+  `describe`/`test`/`expect`/`mock` from `bun:test` and two local helpers in
+  `test/support/` (`assertType`/`IsExact`, and the `*.md` import declaration).
 - Sub-pattern coverage: runtime tests for `Result.ok(sub)` / `Result.err(sub)` /
   `Option.some(sub)` (case order, `matches()`, `P.*` guards, subset matching,
   misspelled discriminants) plus 28 sub-pattern compile-time cases under
@@ -284,33 +232,41 @@
   `takeIf`, `insert`, `replace`, `getOrInsert*`), special values (`NaN`,
   `Symbol`, `BigInt`, `-0`), `cloned()` fallbacks, empty `traverse`/`all` inputs
   and nested `P.*` combinators. Line coverage 97.3% → 98.8%, functions 93.7% →
-  95.3%.
+  95.3%. Added `Option.takeIf` coverage for predicate error propagation: a
+  throwing predicate propagates the error without mutating the option, and
+  `None` skips the predicate entirely.
+- `test/publish_set.test.ts` now drives the `jsr` CLI instead of `deno publish`
+  and asserts the exact publish set against a **clean** tree: the spawn omits
+  `--allow-dirty`, so a green run means the committed content is what would ship
+  (the interactive `bun run jsr:check` keeps the flag).
+  `test/package_exports.test.ts` guards **both** export maps — `jsr.json` and
+  `package.json` must list the same subpaths, point at the same source files,
+  and carry the same version.
+- `test/consumer/cross_entry.check.mjs` (`bun run test:artifact`) additionally
+  asserts that every exported subpath ships a module **and** a declaration in
+  both trees, and that no declaration references a `.ts` file.
 
 ### Infrastructure
 
 - **The release path verifies the tagged tree before publishing.** `ci.yml` only
   runs on push and pull request to `main`, so nothing checked the exact commit
   being released, and the two publish jobs run in parallel — a tree that failed
-  `deno test` could still have landed a JSR version that the npm job then failed
-  on, immutably. A `verify` job now runs `deno task check`, `deno task test` and
-  `deno task test:artifact` against the tag, and both publish jobs
-  `needs: verify`.
+  the tests could still have landed a JSR version that the npm job then failed
+  on, immutably. A `verify` job now runs the type check, tests and artifact
+  check against the tag, and both publish jobs `needs: verify`.
 - **The JSR tarball is an allowlist.** `publish.exclude` was a blocklist, so the
   tarball had been shipping `.github/workflows/**`, `.agents/skills/**`,
   `devenv.*` and `AGENTS.md` since 2.3.0 — 2.3.0's manifest lists 20 of its 38
-  files outside `src/`. `publish.include` now names `src/` plus the six root
-  files, so a new root file cannot reach a registry without someone deciding it
-  should. `test/publish_set.test.ts` asserts the exact 24-path dry-run set — the
-  dry-run output rather than `deno.json`, because a config that agrees with
-  itself cannot fail.
-- **CI runs the documented task, not a hand-copied equivalent.**
-  `deno task test` carries `--allow-run=deno` for the tarball assertion in
-  `test/publish_set.test.ts`, so a bare `deno test` fails it with `NotCapable`;
-  `ci.yml` and the `verify` job now call `deno task test`.
+  files outside `src/`. `publish.include` now names `src/` plus the root files,
+  so a new root file cannot reach a registry without someone deciding it should.
+- **CI builds the artifact on every change.** The npm artifact is produced by
+  repo code now, so `ci.yml` builds it and runs the entry-point check on every
+  push and pull request instead of leaving breakage to a release. Both workflows
+  run the toolchain out of `bun.lock`, so CI and a local `bun run check` agree.
+  CI runs the documented `bun run test` task rather than a hand-copied
+  equivalent.
 - `.worktrees/` — per-task checkouts used by the kanban board — is excluded from
-  the Deno module graph and from git. `deno test` no longer type-checks stale
-  copies of `src/`, and `deno publish --dry-run` stopped listing 153 worktree
-  files in the published set.
+  the module graph and from git.
 
 ## 2.3.0
 
