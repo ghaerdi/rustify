@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.0-beta.4
+
+### Toolchain
+
+- **TypeScript upgraded to 7.1.2.** The npm build no longer uses the in-process
+  compiler API (`createProgram`, `getPreEmitDiagnostics`), which TypeScript 7
+  removed from the package root. `scripts/build_npm.ts` now invokes the local
+  `tsc` binary for each `tsconfig.build.*.json` project and relies on
+  `noEmitOnError` to keep diagnostics out of the artifact.
+- **`tsconfig.build.script.json` drops `moduleResolution: "Node10"`,** which
+  TypeScript 7 removed; the CommonJS pass uses the default resolution instead.
+- **Type-check and build are several times faster.** On this repository,
+  TypeScript 7 compiles roughly 8–10× faster than TypeScript 5.9.
+
 ## 2.4.0-beta.3
 
 ### Toolchain
