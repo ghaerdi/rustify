@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { None, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
 

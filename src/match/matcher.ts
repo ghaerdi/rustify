@@ -129,9 +129,11 @@ export interface Match<TInput, TOutput = never, TRemaining = TInput> {
  * {@link match} to create a matcher.
  * @internal
  */
-export class MatchImpl<TInput, TOutput, TRemaining = TInput>
-  implements Match<TInput, TOutput, TRemaining>
-{
+export class MatchImpl<TInput, TOutput, TRemaining = TInput> implements Match<
+  TInput,
+  TOutput,
+  TRemaining
+> {
   readonly #input: TInput;
   readonly #cases: readonly Case[];
 

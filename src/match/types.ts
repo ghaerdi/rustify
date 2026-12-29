@@ -91,7 +91,7 @@ export type MatchResult = { ok: true; value: unknown } | { ok: false };
  * { __tag: "some" }>` and only removes the `Some` member). It defaults to
  * `unknown` — matching any input — for backward compatibility.
  */
-// biome-ignore lint/correctness/noUnusedVariables: both parameters are phantom — callers and `PatternToValue` name them, the interface itself never uses them.
+// Both parameters are phantom — callers and `PatternToValue` name them; the interface itself never uses them.
 export interface ExtractPattern<K extends PropertyKey = never, M = unknown> {
   readonly [PATTERN]: "extract";
   readonly extract: (value: unknown) => MatchResult;
@@ -125,7 +125,7 @@ export interface ExtractPattern<K extends PropertyKey = never, M = unknown> {
  */
 export interface RefinePattern<
   K extends PropertyKey = never,
-  // biome-ignore lint/correctness/noUnusedVariables: `S` is phantom here — it exists so `RefinePattern<K, S, M>` can be named; the callable below rebinds it.
+  // `S` is phantom here — it exists so `RefinePattern<K, S, M>` can be named; the callable below rebinds it.
   S = unknown,
   M = unknown,
 > {
@@ -237,7 +237,7 @@ type DescribeSomeMember<T> = T extends { __tag: "some"; unwrap(): infer U }
       ? "an object"
       : "a value";
 
-// biome-ignore lint/correctness/noUnusedVariables: `M` is phantom — it names what the pattern can match for `PatternToValue`.
+// `M` is phantom — it names what the pattern can match for `PatternToValue`.
 export interface AbsentPattern<M = unknown> {
   readonly [PATTERN]: "absent";
   readonly test: (value: unknown) => boolean;

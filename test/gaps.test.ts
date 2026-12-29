@@ -15,6 +15,7 @@
  */
 
 import { describe, expect, mock, test } from "bun:test";
+
 import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";

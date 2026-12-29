@@ -4,8 +4,8 @@
  * Replaces `@std/testing/types` (JSR-only) with the same two pieces, so
  * `test/immutable.test.ts` keeps asserting type identity that the runtime can
  * never observe. Bun has no type-test API of its own, and these run under
- * `tsc -p tsconfig.json` — "./support/" is pulled in by `include: ["test"]`,
- * so nothing has to import them for them to be checked.
+ * `bun check` — "./support/" is pulled in by `include: ["test"]`, so nothing
+ * has to import them for them to be checked.
  *
  * @module
  */

@@ -13,8 +13,7 @@ import { match } from "../../src/match/index.ts";
 import { Err, Result } from "../../src/result/index.ts";
 
 type AppError =
-  | { kind: "not_found"; id: string }
-  | { kind: "io"; code: number };
+  { kind: "not_found"; id: string } | { kind: "io"; code: number };
 
 export const label = (r: Result<number, AppError>): string =>
   match(r)

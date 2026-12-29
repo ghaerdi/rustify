@@ -14,6 +14,7 @@
  * @module
  */
 import { describe, expect, test } from "bun:test";
+
 import { Err, match, P } from "../src/index.ts";
 
 /** The documented prefix of the no-match diagnostic. */

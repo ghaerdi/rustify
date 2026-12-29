@@ -26,8 +26,7 @@ import { match } from "../../src/match/index.ts";
 import { Ok, Result } from "../../src/result/index.ts";
 
 type Payload =
-  | { status: "ready"; data: string }
-  | { status: "pending"; since: number };
+  { status: "ready"; data: string } | { status: "pending"; since: number };
 
 export const label = (r: Result<Payload, string>): string =>
   match(r)

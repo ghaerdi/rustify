@@ -34,8 +34,9 @@ export interface ResultMatcher<T, E, U, V> {
  * @template T The type of the successful value.
  * @template E The type of the error value.
  */
-export interface BaseResult<T, E>
-  extends Iterable<T extends Iterable<infer U> ? U : never> {
+export interface BaseResult<T, E> extends Iterable<
+  T extends Iterable<infer U> ? U : never
+> {
   /**
    * Checks if the result is Ok, narrowing the receiver to `Ok<T, E>`.
    * @returns True if the result is Ok, false otherwise.

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
@@ -456,8 +457,7 @@ describe("match", () => {
 
   describe("Sub-patterns: Result.ok(sub) / Result.err(sub)", () => {
     type AppError =
-      | { kind: "not_found"; id: string }
-      | { kind: "io"; code: number };
+      { kind: "not_found"; id: string } | { kind: "io"; code: number };
 
     test("err(sub) narrows the error to the sub-pattern", () => {
       const res: Result<number, AppError> = Err({

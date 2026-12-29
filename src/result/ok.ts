@@ -1,6 +1,6 @@
 import type { Option } from "../option/index.ts";
 import { None, Some } from "../option/index.ts";
-import { RESULT_BRAND, renderValue } from "../utils.ts";
+import { renderValue, RESULT_BRAND } from "../utils.ts";
 import type { Result } from "./result.ts";
 import { Ok } from "./result.ts";
 import type { BaseResult, ResultMatcher } from "./types.ts";

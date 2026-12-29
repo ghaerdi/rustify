@@ -54,19 +54,17 @@
     }
   },
   "scripts": {
-    "check": "tsc -p tsconfig.json",
+    "check": "bun check --no-script",
     "test": "bun test",
     "build": "bun run scripts/build_npm.ts",
     "test:artifact": "bun run build && node test/consumer/cross_entry.check.mjs",
     "jsr:check": "jsr publish --dry-run --allow-dirty",
     "jsr:publish": "jsr publish",
-    "fmt": "biome format --write .",
-    "fmt:check": "biome format .",
-    "lint": "biome lint .",
-    "prepublishOnly": "bun run check && bun run lint && bun test && bun run build"
+    "fmt": "bun fmt --no-script src test scripts package.json jsr.json tsconfig.json tsconfig.build.esm.json tsconfig.build.script.json bunfig.toml",
+    "fmt:check": "bun fmt --no-script --check src test scripts package.json jsr.json tsconfig.json tsconfig.build.esm.json tsconfig.build.script.json bunfig.toml",
+    "prepublishOnly": "bun run check && bun test && bun run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2",
     "@types/bun": "^1.4.5",
     "esbuild": "^0.28",
     "jsr": "^0.16.1",

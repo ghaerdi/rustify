@@ -20,6 +20,7 @@
  * @module
  */
 import { describe, expect, test } from "bun:test";
+
 import readme from "../README.md" with { type: "text" };
 import { match, matches } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
@@ -131,14 +132,14 @@ describe("README — Discriminated unions: one case per variant", () => {
 
   describe("rule 1 — bare means every case", () => {
     test("the bare markers match every case of their own container", () => {
-      // biome-ignore lint/correctness/noUnusedVariables: both aliases mirror the README snippet being executed, which declares them up front.
+      // Both aliases mirror the README snippet being executed, which declares them up front.
       type AppError =
         | { kind: "not_found"; id: string }
         | {
             kind: "io";
             code: number;
           };
-      // biome-ignore lint/correctness/noUnusedVariables: see above — mirrors the README snippet.
+      // See above — mirrors the README snippet.
       type Payload = { status: "ready"; data: string } | { status: "pending" };
 
       expect(matches(Ok(1), Result.ok)).toBe(true);

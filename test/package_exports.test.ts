@@ -4,7 +4,7 @@
  * Two manifests declare the same five subpaths: `jsr.json` (TypeScript source,
  * published to JSR) and `package.json` (compiled output, published to npm).
  * Nothing links them: `scripts/build_npm.ts` derives its entry points from
- * `package.json`'s `exports` only, and `bun test`/`tsc` never resolve a
+ * `package.json`'s `exports` only, and `bun test`/`bun check` never resolve a
  * *published* specifier, so a subpath added to one manifest alone stays green
  * everywhere. That is how `./immutable` once existed on JSR but not in the npm
  * build, so `import type { Immutable } from "@ghaerdi/rustify/immutable"` failed
@@ -21,6 +21,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+
 import jsr from "../jsr.json" with { type: "json" };
 import pkg from "../package.json" with { type: "json" };
 

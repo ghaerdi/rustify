@@ -8,8 +8,8 @@
  * with a green suite and a green `bun run check` — nothing was asserting the type.
  *
  * `Eq` is invariant, so these reject `any` and a wider union on either side,
- * not just a mismatch. Checked by `bun run check` (`tsc -p tsconfig.json`);
- * this file has no runtime component.
+ * not just a mismatch. Checked by `bun run check` (`bun check`); this file has
+ * no runtime component.
  *
  * Non-vacuity: widening `Option.fromNullable`'s return to `Option<T | null>`, or
  * `Result.all`'s error to `unknown`, turns the corresponding pin into a

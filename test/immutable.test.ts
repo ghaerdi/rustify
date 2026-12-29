@@ -1,4 +1,5 @@
 import { describe, test } from "bun:test";
+
 import type { Immutable, Mutable } from "../src/immutable/index.ts";
 import { assertType, type IsExact } from "./support/assert_type.ts";
 

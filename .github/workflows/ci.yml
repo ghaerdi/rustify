@@ -25,9 +25,6 @@ jobs:
       - name: Format check
         run: bun run fmt:check
 
-      - name: Lint
-        run: bun run lint
-
       - name: Type check
         run: bun run check
 
@@ -41,7 +38,7 @@ jobs:
       - name: Setup Node (for the artifact check)
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: "22"
 
       - name: Build and check npm artifact
         run: bun run test:artifact

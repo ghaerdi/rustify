@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+
 import { None, Option, Some } from "../src/option/index.ts"; // Path to src/option.ts
 import { Err, Ok } from "../src/result/index.ts"; // Path to src/result.ts
 
@@ -936,8 +937,8 @@ describe("Option.isSome / Option.isNone type guards", () => {
       expect(result.unwrap()).toEqual([2, 4, 6]);
     });
     test("should short-circuit and stop calling fn after first None", () => {
-      const calls = mock(
-        (n: number): Option<number> => (n === 2 ? None() : Some(n)),
+      const calls = mock((n: number): Option<number> =>
+        n === 2 ? None() : Some(n),
       );
       const result = Option.traverse([1, 2, 3, 4], calls);
       expect(result.isNone()).toBe(true);

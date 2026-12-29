@@ -18,14 +18,14 @@
  * @module
  */
 import { describe, expect, test } from "bun:test";
+
 import { match, matches, P } from "../src/match/index.ts";
 import { None, Option, Some } from "../src/option/index.ts";
 import { Err, Ok, Result } from "../src/result/index.ts";
 
 /** The payload used by the discriminated-union cases, discriminated on `kind`. */
 type Payload =
-  | { kind: "ready"; data: string }
-  | { kind: "pending"; since: number };
+  { kind: "ready"; data: string } | { kind: "pending"; since: number };
 
 describe("G1 — Option.some(sub): one case per variant", () => {
   test("narrows the handler to the sub-pattern's variant", () => {
