@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.4.0-beta.3
+
+### Toolchain
+
+- **Formatting and type-checking moved to Bun's built-ins.** `bun fmt`
+  (configured in `bunfig.toml` to match the former Biome settings, including
+  import sorting) replaces `biome format`, and `bun check` replaces
+  `tsc -p tsconfig.json` for `bun run check`. Biome is removed:
+  `@biomejs/biome`, `biome.json` and the `bun run lint` script are gone — Bun
+  ships no linter, so there is no lint step in local scripts or CI. TypeScript
+  remains a dev dependency for `scripts/build_npm.ts`.
+- **The source was reformatted once by Bun's formatter.** Layout only — the
+  library's public surface and behaviour are unchanged, and stale Biome
+  suppressions were dropped.
+- **devenv and CI use the same commands.** The git-hooks switch from
+  `biome`/`tsc` to `fmt`/`check`; `devenv.nix` moves Bun into the `javascript`
+  language module and adds `git` and `worktrunk` to the shell. CI drops the lint
+  step.
+
+### Documentation
+
+- README and AGENTS.md (plus the project skills) now reference `bun fmt` /
+  `bun check` and the `bunfig.toml` formatter config in place of Biome.
+
+### Tests
+
+- Added `Option.takeIf` coverage for predicate error propagation: a throwing
+  predicate propagates the error without mutating the option, and `None` skips
+  the predicate entirely.
+
 ## 2.4.0-beta.2
 
 ### Toolchain
