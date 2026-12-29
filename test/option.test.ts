@@ -1016,6 +1016,44 @@ describe("Option.isSome / Option.isNone type guards", () => {
         ).toThrow("filter error");
       });
     });
+
+    describe("takeIf", () => {
+      test("should propagate thrown errors from the predicate", () => {
+        const option = Some(5);
+        const error = new Error("takeIf error");
+        const predicate = mock((_: number): boolean => {
+          throw error;
+        });
+
+        let caught: unknown;
+        try {
+          option.takeIf(predicate);
+        } catch (thrown) {
+          caught = thrown;
+        }
+
+        expect(caught).toBe(error);
+        expect(predicate).toHaveBeenCalledTimes(1);
+        expect(option.isSome()).toBe(true);
+        expect(option.unwrap()).toBe(5);
+        expect(() =>
+          Some(5).takeIf((_) => {
+            throw new Error("takeIf error");
+          }),
+        ).toThrow("takeIf error");
+      });
+
+      test("should not call the predicate or take a None", () => {
+        const option = None<number>();
+        const predicate = mock((_: number): boolean => true);
+
+        const result = option.takeIf(predicate);
+
+        expect(predicate).toHaveBeenCalledTimes(0);
+        expect(option.isNone()).toBe(true);
+        expect(result.isNone()).toBe(true);
+      });
+    });
   });
 
   describe("contains NaN", () => {
